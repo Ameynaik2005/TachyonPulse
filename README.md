@@ -1,37 +1,61 @@
-<div align="center">
-
 # TachyonPulse
 
-**Point it at a running Python process. See exactly where the time goes.**
+### Production Python Profiler for Async and Thread Performance Analysis
+
+Point it at a running Python process. See exactly where the time goes.
+
 No restart. No code changes. No 50% slowdown.
 
-![Python](https://img.shields.io/badge/Python-3.15-3776AB?style=flat-square&logo=python&logoColor=white)
-![Profiler](https://img.shields.io/badge/Sampling-Tachyon-black?style=flat-square)
-![Frontend](https://img.shields.io/badge/UI-React%20%2B%20D3-61DAFB?style=flat-square&logo=react&logoColor=black)
-![Status](https://img.shields.io/badge/status-Week%201%20of%204-orange?style=flat-square)
-![Team](https://img.shields.io/badge/team-4%20engineers-blue?style=flat-square)
-
-</div>
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.15-3776AB?style=flat-square&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/Profiler-Tachyon-black?style=flat-square" />
+  <img src="https://img.shields.io/badge/Frontend-React-61DAFB?style=flat-square&logo=react&logoColor=black" />
+  <img src="https://img.shields.io/badge/Visualization-D3.js-F9A03C?style=flat-square&logo=d3.js&logoColor=white" />
+  <img src="https://img.shields.io/badge/Status-Week%201%20of%204-orange?style=flat-square" />
+</p>
 
 ---
 
-## The 2 a.m. problem
+## Table of Contents
+
+1. [Overview](#overview)
+2. [The 2 AM Problem](#the-2-am-problem)
+3. [Features](#what-it-does)
+4. [Architecture](#architecture)
+5. [Performance Targets](#targets-we-are-building-toward)
+6. [Repository Structure](#repository-layout)
+7. [Development Roadmap](#roadmap)
+8. [Design Decisions](#design-decisions)
+9. [Team](#team)
+10. [Getting Started](#getting-started)
+
+---
+
+## Overview
+
+TachyonPulse is a Python profiling system designed to identify performance bottlenecks in running Python applications without requiring code modifications or application restarts.
+
+It attaches to an existing Python process, captures execution samples, reconstructs asynchronous call stacks, and visualizes performance data through a browser-based dashboard.
+
+The project focuses on production performance analysis, particularly for asynchronous applications built using FastAPI and asyncio.
+
+## The 2 AM Problem
 
 Your FastAPI service is fine for hours. Then p99 latency jumps from 80 ms to 2 seconds, and nobody knows why.
 
 The usual options are bad:
 
 - **cProfile** needs a code change and a restart, which destroys the exact state you are trying to debug. It can also slow the app by 50% or more.
-- **Logging more** means another deploy while users are still affected.
+- **Logging more** means another deployment while users are still affected.
 - **Guessing** takes the longest.
 
-TachyonPulse takes a different approach. You give it a **process ID**. It attaches from the outside, samples the running interpreter many times per second, and draws a live flamegraph in your browser. For async services, it also reconstructs `await` chains, so a synchronous `json.loads()` that is quietly freezing your event loop shows up with its exact coroutine name.
+TachyonPulse takes a different approach. You give it a **process ID**. It attaches from the outside, samples the running interpreter many times per second, and draws a live flamegraph in your browser.
 
----
+For async services, it also reconstructs `await` chains, so a synchronous `json.loads()` that is quietly freezing your event loop shows up with its exact coroutine name.
 
-## What it does
+## What It Does
 
-| Capability | How |
+| Capability | Implementation |
 |---|---|
 | **Attach by PID** | External sampling built on Python 3.15's Tachyon profiler (PEP 799). The target app is never modified. |
 | **Async-aware stacks** | Rebuilds coroutine await chains next to normal OS thread stacks. |
@@ -40,111 +64,149 @@ TachyonPulse takes a different approach. You give it a **process ID**. It attach
 | **Hung-process snapshots** | If a health check times out, saves a full thread and coroutine dump automatically. |
 | **Live dashboard** | Streams new samples to the browser over WebSockets every 2 seconds. |
 
----
-
 ## Architecture
 
-```
-   ┌────────────────────┐
-   │  Target Python app │   (running in production, untouched)
-   │  FastAPI + asyncio │
-   └─────────▲──────────┘
-             │ samples stacks from outside (PID)
-   ┌─────────┴──────────┐
-   │   sampler/         │   Tachyon attach + async-aware walker
-   └─────────┬──────────┘
-             │ folded stacks
-   ┌─────────▼──────────┐       ┌────────────────────┐
-   │   diff_engine/     │──────▶│  snapshot A vs B   │
-   └─────────┬──────────┘       └────────────────────┘
-             │ WebSocket stream
-   ┌─────────▼──────────┐
-   │   dashboard/       │   React + d3-flame-graph
-   └────────────────────┘
+TachyonPulse uses a modular architecture that separates process sampling, stack analysis, snapshot comparison, and visualization.
+
+```text
+       ┌──────────────────────────┐
+       │     Target Python App    │
+       │                          │
+       │      FastAPI + asyncio   │
+       │  (Running, untouched)    │
+       └────────────┬─────────────┘
+                    │
+              Attach using PID
+                    │
+       ┌────────────▼─────────────┐
+       │         Sampler          │
+       │                          │
+       │ Tachyon Attach           │
+       │ Async-aware Stack Walker │
+       └────────────┬─────────────┘
+                    │
+               Folded Stacks
+                    │
+       ┌────────────▼─────────────┐
+       │       Diff Engine        │
+       │                          │
+       │ Snapshot Comparison      │
+       │ Performance Analysis     │
+       └────────────┬─────────────┘
+                    │
+              WebSocket Stream
+                    │
+       ┌────────────▼─────────────┐
+       │        Dashboard         │
+       │                          │
+       │       React + D3.js      │
+       │       Flamegraph UI      │
+       └──────────────────────────┘
 ```
 
----
+### Technology Stack
 
-## Targets we are building toward
+| Component | Technology |
+|---|---|
+| Profiling Engine | Python 3.15 Tachyon |
+| Target Application | Python, FastAPI |
+| Asynchronous Processing | asyncio |
+| Frontend | React |
+| Visualization | D3.js / d3-flame-graph |
+| Real-Time Communication | WebSockets |
+| Data Format | Folded Stacks |
+
+## Targets We Are Building Toward
 
 We are measuring ourselves against these numbers, not just claiming them.
 
 | Goal | Target | Status |
 |---|---|---|
-| Throughput loss while attached | **under 2%** | not measured yet |
-| Detect a hidden 50 ms `time.sleep()` in an `async def` route | **found without editing the target code** | not tested yet |
-| Dashboard refresh | every **2 s** | not built yet |
+| Throughput loss while attached | **Under 2%** | Not measured yet |
+| Detect a hidden 50 ms `time.sleep()` in an `async def` route | Found without editing target code | Not tested yet |
+| Dashboard refresh | Every 2 seconds | Not built yet |
 
 Results will be added to `benchmarks/` as we measure them.
 
----
+## Repository Layout
 
-## Repository layout
-
-```
+```text
 TachyonPulse/
 ├── sampler/        PID attachment engine and async-aware stack walker
-├── target_app/     deliberately broken FastAPI app we use as a test subject
+├── target_app/     Deliberately broken FastAPI app used as a test subject
 ├── dashboard/      React + d3-flame-graph live UI
-├── diff_engine/    snapshot comparison engine
-├── benchmarks/     overhead measurements and results
-└── docs/           design notes, screenshots, decisions
+├── diff_engine/    Snapshot comparison engine
+├── benchmarks/     Overhead measurements and results
+└── docs/           Design notes, screenshots, decisions
 ```
 
-`target_app/` is intentionally unhealthy. It contains a memory leak, CPU spikes, and a blocking call hidden inside an async route. A profiler is only trustworthy if it can find problems we planted ourselves.
+`target_app/` is intentionally unhealthy. It contains a memory leak, CPU spikes, and a blocking call hidden inside an async route.
 
----
+A profiler is only trustworthy if it can find problems we planted ourselves.
 
 ## Roadmap
 
-**Week 1: Foundations**
-- [ ] CLI that attaches to any running Python PID and captures raw stacks
-- [ ] Chaotic FastAPI target app with planted bugs
+### Week 1: Foundations
 
-**Week 2: Async and visuals**
-- [ ] Async-aware stack reconstruction
-- [ ] React dashboard rendering static flamegraphs
-- [ ] Overhead audit (under 2%) and 50 ms blocker detection check
+- [ ] CLI that attaches to any running Python PID and captures raw stacks.
+- [ ] Chaotic FastAPI target app with planted bugs.
 
-**Week 3: Comparison and streaming**
-- [ ] Snapshot diff engine
-- [ ] Live WebSocket streaming
+### Week 2: Async and Visualizations
 
-**Week 4: Production features**
-- [ ] Hung-process snapshots on health-check timeout
-- [ ] Search, blocker alerts, exportable HTML reports
+- [ ] Async-aware stack reconstruction.
+- [ ] React dashboard rendering static flamegraphs.
+- [ ] Overhead audit (under 2%) and 50 ms blocker detection check.
 
----
+### Week 3: Comparison and Streaming
 
-## Design decisions
+- [ ] Snapshot diff engine.
+- [ ] Live WebSocket streaming.
 
-1. **External sampling over in-process hooks.** Attaching from outside means the profiler cannot crash the service it is watching.
-2. **Folded stacks as the common format.** The sampler, diff engine, and UI all speak one simple text format, so each part can be developed and tested separately.
-3. **A hostile test app.** We wrote the problems first and the profiler second.
+### Week 4: Production Features
 
-*(More in `docs/`.)*
+- [ ] Hung-process snapshots on health-check timeout.
+- [ ] Search and blocker alerts.
+- [ ] Exportable HTML reports.
 
----
+## Design Decisions
+
+**1. External sampling over in-process hooks**
+
+Attaching from outside means the profiler does not need to modify the target application's code or install profiling hooks inside it.
+
+**2. Folded stacks as the common format**
+
+The sampler, diff engine, and UI all speak one simple text format, so each part can be developed and tested separately.
+
+**3. A hostile test application**
+
+We wrote the problems first and the profiler second. This allows us to validate whether the profiler can identify the performance issues we deliberately introduced.
+
+More details are available in `docs/`.
 
 ## Team
 
-| Name | Role | Owns |
-|---|---|---|
-| YOUR_NAME | Team lead, Sampler engineer | `sampler/` |
-| TEAMMATE_2 | Backend engineer | `target_app/` |
-| TEAMMATE_3 | Frontend engineer | `dashboard/` |
-| TEAMMATE_4 | Performance and documentation | `benchmarks/`, `docs/` |
+TachyonPulse is being developed collaboratively by a four-member engineering team as part of the Infotact Solutions Frontier Python Engineering Program, Vol. IV.
 
----
+The following assignments represent the team's Week 1 development plan.
 
-## Getting started
+| Team Member | Week 1 Assignment |
+|---|---|
+| **Amey Naik** | Environment Setup and CLI Attachment |
+| **Faiq Farooq** | Target Application – Async Routes |
+| **Vyshnavi Murakonda** | Target Application – Chaos and Load |
+| **Shriyash Dharkar** | Raw Sample Dump and Repository Setup |
+
+*Assignments may evolve as the project progresses through subsequent development phases.*
+
+## Getting Started
 
 Setup instructions will appear here once the first working version of the sampler is ready.
 
+Installation, configuration, and usage documentation will be added as development progresses.
+
 ---
 
-<div align="center">
-
-Built as part of the **Infotact Solutions** Frontier Python Engineering program, Vol. IV.
-
-</div>
+<p align="center">
+  Built as part of the <strong>Infotact Solutions Frontier Python Engineering Program, Vol. IV.</strong>
+</p>
