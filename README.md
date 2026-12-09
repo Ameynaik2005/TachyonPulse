@@ -68,41 +68,11 @@ For async services, it also reconstructs `await` chains, so a synchronous `json.
 
 TachyonPulse uses a modular architecture that separates process sampling, stack analysis, snapshot comparison, and visualization.
 
-```text
-       ┌──────────────────────────┐
-       │     Target Python App    │
-       │                          │
-       │      FastAPI + asyncio   │
-       │  (Running, untouched)    │
-       └────────────┬─────────────┘
-                    │
-              Attach using PID
-                    │
-       ┌────────────▼─────────────┐
-       │         Sampler          │
-       │                          │
-       │ Tachyon Attach           │
-       │ Async-aware Stack Walker │
-       └────────────┬─────────────┘
-                    │
-               Folded Stacks
-                    │
-       ┌────────────▼─────────────┐
-       │       Diff Engine        │
-       │                          │
-       │ Snapshot Comparison      │
-       │ Performance Analysis     │
-       └────────────┬─────────────┘
-                    │
-              WebSocket Stream
-                    │
-       ┌────────────▼─────────────┐
-       │        Dashboard         │
-       │                          │
-       │       React + D3.js      │
-       │       Flamegraph UI      │
-       └──────────────────────────┘
-```
+<p align="center">
+  <img src="docs/architecture.png" alt="TachyonPulse architecture and workflow: Python app, Tachyon sampler, analysis engine, web dashboard" width="100%" />
+</p>
+
+*Figures shown in the diagram (such as less than 2% impact and live updates every 2 seconds) are design targets, not yet measured results.*
 
 ### Technology Stack
 
