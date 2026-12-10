@@ -1,0 +1,2 @@
+# Day 2 development and test dependency
+pytest>=8.0
