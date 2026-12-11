@@ -1,177 +1,162 @@
 # Development Environment Setup
 
-This guide describes how to set up and run TachyonPulse on **Windows**, **macOS**,
-and **Linux / WSL2**.
+Cross-platform setup and verification guide for **TachyonPulse** on **Windows**, **macOS**, and **Linux / WSL2**.
 
-## Requirements
+---
 
-- **Python 3.15** (as specified in the Week 1 plan)
-- **Git**
-- **A terminal**: PowerShell or Command Prompt (Windows), Terminal/zsh (macOS), or Bash/zsh (Linux / WSL2)
-- *(Optional, for FlameGraph SVGs)* **Perl** + [brendangregg/FlameGraph](https://github.com/brendangregg/FlameGraph)
+## Table of Contents
 
-Check the installed Python version:
+1. [Prerequisites](#prerequisites)
+2. [Quick Start by OS](#quick-start-by-os)
+3. [Verify & Run Tests](#verify--run-tests)
+4. [Manual Profiling & FlameGraphs](#manual-profiling--flamegraphs)
+5. [OS Permissions Reference](#os-permissions-reference)
 
-### Windows (PowerShell or CMD)
+---
 
-```powershell
-py -3.15 --version
-```
+## Prerequisites
 
-### Linux / WSL2 / macOS
+| Requirement | Version / Notes |
+| --- | --- |
+| **Python** | **3.15.x** *(required for `profiling.sampling` / PEP 799 Tachyon)* |
+| **Git** | Any recent version |
+| **Terminal** | PowerShell / CMD (Windows), zsh / Terminal (macOS), Bash / zsh (Linux & WSL2) |
+| **Perl + FlameGraph** *(optional)* | Needed only if rendering SVGs locally with [brendangregg/FlameGraph](https://github.com/brendangregg/FlameGraph) |
+
+> [!IMPORTANT]
+> Do **not** use Python 3.14 or earlier. Tachyon (`profiling.sampling`) was introduced in Python 3.15.
+
+---
+
+## Quick Start by OS
+
+### 1. Clone the repository
 
 ```bash
-python3.15 --version
-```
-
-If Python 3.15 is not installed, install it from the official Python distribution
-for your operating system. Do not use an older Python version because `profiling.sampling`
-(Tachyon, PEP 799) was introduced in Python 3.15.
-
-## Clone the repository
-
-```bash
-git clone https://github.com/Shriyasshh/TachyonPulse.git
+git clone <YOUR_REPOSITORY_URL>
 cd TachyonPulse
-git switch <your-branch>   # e.g., main or intern-shriyash
+git switch <your-branch>   # e.g., main or intern-yourname
 ```
 
-## Create and activate a virtual environment
+### 2. Create & activate `.venv`
 
-### Windows PowerShell
+| OS / Shell | Check Python 3.15 | Create & Activate Virtual Environment |
+| --- | --- | --- |
+| **Windows (PowerShell)** | `py -3.15 --version` | `py -3.15 -m venv .venv` <br> `.venv\Scripts\Activate.ps1` |
+| **Windows (CMD)** | `py -3.15 --version` | `py -3.15 -m venv .venv` <br> `.venv\Scripts\activate.bat` |
+| **Linux / WSL2 / macOS** | `python3.15 --version` | `python3.15 -m venv .venv` <br> `source .venv/bin/activate` |
 
-```powershell
-py -3.15 -m venv .venv
-.venv\Scripts\Activate.ps1
-```
+> [!TIP]
+> If Windows PowerShell blocks activation scripts, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use Command Prompt (CMD).
 
-*(If PowerShell blocks script execution, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use Command Prompt below.)*
+### 3. Install dependencies
 
-### Windows Command Prompt (CMD)
-
-```cmd
-py -3.15 -m venv .venv
-.venv\Scripts\activate.bat
-```
-
-### Linux / WSL2 / macOS
-
-```bash
-python3.15 -m venv .venv
-source .venv/bin/activate
-```
-
-## Verify the environment
-
-```bash
-python --version
-python -m pip --version
-```
-
-The Python version should report `3.15.x`.
-
-## Install development dependencies
+With `.venv` activated (same on every OS):
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-This installs `pytest` (for running the test suite) and `py-spy` (used as a
-comparison profiler during format verification).
+This installs `pytest` (test runner) and `py-spy` (reference sampler for format verification).
 
-## Run the CLI
+---
 
-Check the command-line options:
+## Verify & Run Tests
+
+Run all checks from inside `TachyonPulse/` with `.venv` active:
 
 ```bash
+# 1. Verify Python 3.15.x and pip
+python --version
+python -m pip --version
+
+# 2. Run the unit test suite
+python -m pytest -q
+
+# 3. Inspect CLI options and test PID validation
 python -m sampler.cli --help
-```
-
-Validate a running Python process:
-
-```bash
+python -c "import os; print(os.getpid())"
 python -m sampler.cli --pid <PID> --validate-only
 ```
 
-Replace `<PID>` with a real process ID. For a quick cross-platform test, print a
-Python process ID:
+---
+
+## Manual Profiling & FlameGraphs
+
+Before `sampler/dump.py` is wired into `sampler.cli`, you can test raw stack sampling against `toy_target.py`.
+
+### Step 1 — Start the target process (Terminal 1)
 
 ```bash
-python -c "import os; print(os.getpid())"
+python toy_target.py
 ```
 
-## Run tests
+It prints its `<PID>` immediately and stays busy for 120 seconds.
+
+### Step 2 — Capture `.folded` samples (Terminal 2, `.venv` active)
+
+#### Linux / WSL2 / macOS
 
 ```bash
-python -m pytest -q
+sudo "$(which python)" -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>
+sudo "$(which py-spy)" record -p <PID> -d 5 -f raw -o pyspy.folded
 ```
 
-## Manual profiling & FlameGraph verification
+#### Windows (PowerShell or CMD)
 
-Before `sampler/dump.py` is integrated into `sampler.cli`, you can verify raw
-stack capture on any OS using `toy_target.py`:
+Run as Administrator if attaching outside your user session (no `sudo` needed):
 
-1. **Start the target process** in Terminal 1 (it prints its PID and stays busy for 120 seconds):
+```powershell
+python -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>
+py-spy record -p <PID> -d 5 -f raw -o pyspy.folded
+```
 
-   ```bash
-   python toy_target.py
-   ```
+> [!NOTE]
+> `*.folded` files are ignored by `.gitignore` so sample dumps are never accidentally committed.
 
-2. **Capture collapsed stacks from Terminal 2** (with `.venv` activated):
+### Step 3 — Generate `flame.svg`
 
-   **Linux / WSL2 / macOS:**
+Assuming [brendangregg/FlameGraph](https://github.com/brendangregg/FlameGraph) is cloned **next to** your `TachyonPulse` folder:
 
-   ```bash
-   sudo "$(which python)" -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>
-   sudo "$(which py-spy)" record -p <PID> -d 5 -f raw -o pyspy.folded
-   ```
+```text
+parent-folder/
+├── FlameGraph/
+└── TachyonPulse/
+```
 
-   > **Why `sudo "$(which ...)"` on Linux and macOS?**
-   > `ptrace` (Linux) and `task_for_pid` / SIP protections (macOS) restrict reading another process's memory as a normal user. `sudo` provides the required permission without weakening system-wide security, and `"$(which python)"` / `"$(which py-spy)"` preserves your active `.venv` executable path after `sudo` resets `$PATH`.
+Run from **inside `TachyonPulse/`**:
 
-   **Windows (PowerShell or CMD):**
+| OS | Command |
+| --- | --- |
+| **Linux / WSL2 / macOS** | `../FlameGraph/flamegraph.pl tachyon.folded > flame.svg` |
+| **Windows (with Strawberry Perl)** | `perl ..\FlameGraph\flamegraph.pl tachyon.folded > flame.svg` |
 
-   Run the terminal **as Administrator** if inspecting a process outside your user session, ensure `.venv` is activated, and run without `sudo`:
+*(Or from `parent-folder/`: `./FlameGraph/flamegraph.pl TachyonPulse/tachyon.folded > flame.svg`.)*
 
-   ```powershell
-   python -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>
-   py-spy record -p <PID> -d 5 -f raw -o pyspy.folded
-   ```
+- **Fedora / RHEL:** If you see `Can't locate open.pm in @INC`, install `perl-open`:
+  ```bash
+  sudo dnf install perl-open
+  ```
+- **No Perl?** `py-spy` can output an SVG directly (prefix with `sudo "$(which py-spy)"` on Linux/macOS):
+  ```bash
+  py-spy record -p <PID> -d 5 -o flame.svg
+  ```
 
-   *(`.folded` files are listed in `.gitignore` so sample dumps are never committed accidentally.)*
+Open `flame.svg` in any browser to inspect call stacks interactively.
 
-3. **Render a FlameGraph SVG** (with [brendangregg/FlameGraph](https://github.com/brendangregg/FlameGraph) cloned next to `TachyonPulse`):
+---
 
-   **Linux / WSL2 / macOS:**
+## OS Permissions Reference
 
-   ```bash
-   ../FlameGraph/flamegraph.pl tachyon.folded > flame.svg
-   ```
+| OS | Why Elevation May Be Needed | Recommended Approach |
+| --- | --- | --- |
+| **Linux / WSL2** | `ptrace` (`kernel.yama.ptrace_scope`) blocks reading another process's memory | Use `sudo "$(which ...)"` for local dev, or set targeted capabilities—never disable `ptrace` protections globally |
+| **macOS** | System Integrity Protection (SIP) & `task_for_pid` restrictions | Prefix attach commands with `sudo "$(which ...)"` |
+| **Windows** | Cross-session or elevated process inspection restrictions | Works directly for same-user processes; use an Administrator terminal otherwise |
 
-   - **Fedora / RHEL note:** If `flamegraph.pl` fails with `Can't locate open.pm in @INC`, install the missing Perl module:
-     ```bash
-     sudo dnf install perl-open
-     ```
-   - **Ubuntu / Debian & macOS:** Perl includes `open.pm` by default.
+> **Why `sudo "$(which ...)"`?** `sudo` resets `$PATH` to system defaults. Expanding `$(which python)` / `$(which py-spy)` ensures `sudo` executes the binaries inside your active `.venv`.
 
-   **Windows:**
+---
 
-   Install Strawberry Perl (or run via Git Bash / WSL) and run:
-
-   ```powershell
-   perl ..\FlameGraph\flamegraph.pl tachyon.folded > flame.svg
-   ```
-
-   *(Alternatively, on any OS, `py-spy record -p <PID> -d 5 -o flame.svg` generates an SVG directly without needing Perl.)*
-
-   Open `flame.svg` in any web browser to inspect the call stacks interactively.
-
-## Process attachment permissions across OSes
-
-- **Linux / WSL2:** `ptrace` restrictions (`kernel.yama.ptrace_scope`) prevent unprivileged processes from attaching to other processes. Use `sudo` for local development or configure targeted capabilities rather than disabling `ptrace` protections globally.
-- **macOS:** System Integrity Protection (SIP) and `task_for_pid` restrictions typically require running the profiler with `sudo` when attaching to another process.
-- **Windows:** Attaching to a process owned by the same user usually works directly; inspecting elevated/service processes requires an Administrator terminal.
-
-The current CLI validates process IDs (`--validate-only`). Integration of
-`profiling.sampling` into `sampler/attach.py` is scheduled for Week 1 Days 3–4.
+*Status: The current CLI validates process IDs (`--validate-only`). Integration of `profiling.sampling` into `sampler/attach.py` is scheduled for Week 1 Days 3–4.*
