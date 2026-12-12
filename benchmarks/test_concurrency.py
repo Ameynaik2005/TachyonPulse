@@ -34,3 +34,4 @@ def benchmark(endpoint, requests=20):
 if __name__ == "__main__":
     benchmark("/slow-io")
     benchmark("/block")
+    benchmark("/json-block")

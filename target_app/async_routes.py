@@ -2,11 +2,20 @@
 import os
 import asyncio
 import time
+import json
 
 from fastapi import APIRouter
 
 router = APIRouter()
 
+BIG_JSON = json.dumps([
+    {
+        "id": i,
+        "name": f"user{i}",
+        "tags": ["a", "b", "c"]
+    }
+    for i in range(150_000)
+])
 
 @router.get("/health")
 async def health():
@@ -33,5 +42,15 @@ async def block():
     time.sleep(0.05)
 
     return {
-        "blocked": 0.05
+        "blocked_for_ms": 50
+    }
+
+@router.get("/json-block")
+async def json_block():
+    """Intentionally block the event loop using JSON parsing."""
+
+    data = json.loads(BIG_JSON)
+
+    return {
+        "items": len(data)
     }
