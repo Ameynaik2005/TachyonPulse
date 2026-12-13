@@ -3,3 +3,6 @@ pytest>=8.0
 # Day 3 development and test dependency 
 fastapi
 uvicorn
+
+# API testing dependency
+httpx
