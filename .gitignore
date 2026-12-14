@@ -225,3 +225,7 @@ __marimo__/
 # Generated profiling output
 profile.html
 *.folded
+# TachyonPulse local profiling artifacts
+.venv-linux/
+profile-linux.html
+*.folded
