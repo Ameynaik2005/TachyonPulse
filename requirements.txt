@@ -1,6 +1,16 @@
+# Testing dependencies
+pytest==9.2.0
+httpx
+
+# Target application dependencies
+fastapi
+uvicorn
+
+# Profiling dependencies
+py-spy==0.4.4
+
+# Supporting dependencies
 iniconfig==2.3.1
 packaging==26.4
 pluggy==1.7.0
-py-spy==0.4.4
 Pygments==2.21.0
-pytest==9.2.0
