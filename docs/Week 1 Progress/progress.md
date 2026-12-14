@@ -53,3 +53,45 @@
 - Execution Time: 0.01 seconds
 
 ---
+
+---
+
+# Faiq Farooq
+
+## Completed Tasks
+
+- Set up the Python 3.15.0 development environment.
+- Implemented a modular FastAPI target application using Uvicorn and APIRouter.
+- Implemented `/health`, `/slow-io`, `/block` and `/json-block` endpoints.
+- Introduced intentional event-loop blocking using a 50 ms synchronous sleep and synchronous JSON parsing of 150,000 records.
+- Developed a concurrency benchmarking script using ThreadPoolExecutor.
+- Implemented four automated API tests using FastAPI TestClient and pytest.
+- Documented application setup, endpoints, benchmarking and profiler integration in `docs/target_app.md`.
+- Merged the latest main branch, resolved dependency conflicts and verified all eight automated tests.
+
+## Pending Tasks
+
+- Integrate memory-leak, CPU-spike and threaded-work endpoints.
+- Verify Tachyon profiler attachment against the target application.
+- Measure profiling overhead and validate event-loop blocker detection.
+
+## Benchmark Results
+
+| Endpoint | Concurrent Requests | Total Time |
+|---|---:|---:|
+| /slow-io | 20 | 0.284 s |
+| /block | 20 | 1.052 s |
+| /json-block | 20 | 1.580 s |
+
+## Test Results
+
+- Python Version: 3.15.0
+- Pytest Version: 9.2.0
+- Platform: Windows
+- Individual API Tests: 4
+- Total Integrated Tests: 8
+- Passed: 8
+- Failed: 0
+- Warnings: 1 (Starlette TestClient dependency deprecation)
+
+---
