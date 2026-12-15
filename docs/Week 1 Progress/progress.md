@@ -37,21 +37,21 @@
 - Documented the sample output format in `docs/sample-format.md`.
 - Implemented `dump_samples` in `sampler/dump.py` using Python 3.15's `profiling.sampling` (`CollapsedStackCollector`).
 - Added 3 unit tests in `tests/test_dump.py` and verified `dump_samples` against `toy_target.py` (`samples.folded`).
-- Successfully executed all 7 unit tests (4 existing + 3 new).
+- Integrated `dump_samples` into `sampler/attach.py` and `sampler/cli.py`, and verified live profiling against `target_app` under load (captured `/block` and `/json-block` in `samples.folded`).
+- Successfully executed all 11 integrated unit and API tests.
 
 ## Pending Tasks
 
-- Integrate `dump_samples` into the CLI and test against the target app.
 - Update `README.md` and open a PR to `main`.
 
 ## Test Results
 
 - Python Version: 3.15.2
 - Pytest Version: 9.2.0
-- Total Tests: 7
-- Passed: 7
+- Total Tests: 11
+- Passed: 11
 - Failed: 0
-- Execution Time: 0.55 seconds
+- Execution Time: 1.21 seconds
 
 ---
 

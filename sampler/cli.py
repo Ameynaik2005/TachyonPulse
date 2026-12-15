@@ -61,8 +61,8 @@ def main() -> int:
 
     try:
         attach_to_process(args.pid, args.output)
-    except NotImplementedError as exc:
-        print(f"Attachment pending: {exc}", file=sys.stderr)
+    except RuntimeError as exc:
+        print(f"Sampling failed: {exc}", file=sys.stderr)
         return 3
     except PermissionError:
         print(
