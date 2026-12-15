@@ -171,12 +171,111 @@ The following assignments represent the team's Week 1 development plan.
 
 ## Getting Started
 
-Setup instructions will appear here once the first working version of the sampler is ready.
+### Prerequisites
 
-Installation, configuration, and usage documentation will be added as development progresses.
+- Ubuntu 24.04 or a compatible Linux environment.
+- Python 3.15.3.
+- Git.
+- Python 3.15.3 installed and managed using [pyenv](https://github.com/pyenv/pyenv).
 
----
+### 1. Clone the Repository
 
-<p align="center">
-  Built as part of the <strong>Infotact Solutions Frontier Python Engineering Program, Vol. IV.</strong>
-</p>
+```bash
+git clone https://github.com/Ameynaik2005/TachyonPulse.git
+cd TachyonPulse
+```
+
+### 2. Install Python 3.15.3
+
+If Python 3.15.3 is not installed, install it using pyenv:
+
+```bash
+pyenv install 3.15.3
+pyenv shell 3.15.3
+```
+
+Verify the installation:
+
+```bash
+python --version
+```
+
+Expected output:
+
+```text
+Python 3.15.3
+```
+
+### 3. Create a Virtual Environment
+
+```bash
+python -m venv .venv-linux
+source .venv-linux/bin/activate
+```
+
+### 4. Install Dependencies
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 5. Run Automated Tests
+
+```bash
+python -m pytest -v
+```
+
+### 6. Start a Target Python Process
+
+Open a terminal and run:
+
+```bash
+python demo_target.py
+```
+
+The program displays its Process ID (PID). Keep this process running.
+
+### 7. Attach TachyonPulse to the Process
+
+Open a second terminal, activate the virtual environment, and run:
+
+```bash
+python -m sampler.cli --pid <PID> --output profile-linux.html
+```
+
+Replace `<PID>` with the actual process ID displayed by the target application.
+
+TachyonPulse validates the PID, attaches the Tachyon profiler, and generates an HTML flame graph.
+
+### 8. Verify the Generated Report
+
+```bash
+ls -lh profile-linux.html
+```
+
+Open the generated HTML file in a browser to inspect the profiling visualization.
+
+### Linux Process Tracing Permissions
+
+Linux security restrictions may prevent Tachyon from attaching to another process.
+
+Check the current Yama ptrace setting:
+
+```bash
+cat /proc/sys/kernel/yama/ptrace_scope
+```
+
+For a controlled profiling test, temporarily allow process tracing:
+
+```bash
+echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope
+```
+
+After profiling, restore the original restricted setting:
+
+```bash
+echo 1 | sudo tee /proc/sys/kernel/yama/ptrace_scope
+```
+
+**Security Note:** Setting `ptrace_scope` to `0` relaxes process tracing restrictions. Use it only when necessary for controlled testing and restore the previous setting afterwards.

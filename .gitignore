@@ -222,5 +222,9 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-
+# Generated profiling output
+profile.html
+# TachyonPulse local profiling artifacts
+.venv-linux/
+profile-linux.html
 *.folded

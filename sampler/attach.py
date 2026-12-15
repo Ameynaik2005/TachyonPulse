@@ -1,23 +1,29 @@
-"""Process attachment interface for TachyonPulse.
 
-The actual Tachyon sampling integration will be implemented after the
-team confirms the Python 3.15 profiling.sampling API and runtime support.
-"""
+"""Process attachment interface for TachyonPulse."""
 
+import subprocess
+import sys
 from pathlib import Path
 
 
 def attach_to_process(pid: int, output: Path) -> None:
-    """Attach to a process and write samples to ``output``.
+    """Attach Tachyon to a running process and generate a flame graph."""
 
-    Args:
-        pid: Process ID to profile.
-        output: Destination file for the collected samples.
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
 
-    Raises:
-        NotImplementedError: Until the Tachyon backend is integrated.
-    """
-    raise NotImplementedError(
-        "Tachyon attachment is not implemented yet. "
-        "Use --validate-only to test PID validation."
-    )
+    command = [
+        sys.executable,
+        "-m",
+        "profiling.sampling",
+        "attach",
+        "--flamegraph",
+        "-d",
+        "10",
+        "-o",
+        str(output),
+        str(pid),
+    ]
+
+    subprocess.run(command, check=True)
+
