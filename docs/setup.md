@@ -99,7 +99,7 @@ It prints its `<PID>` immediately and stays busy for 120 seconds. (Alternatively
 #### Linux / WSL2 / macOS
 
 ```bash
-sudo "$(which python)" -m sampler.cli --pid <PID> --output samples.folded
+sudo "$(which python)" -m sampler.cli --pid <PID> --format folded --output samples.folded
 
 # Or run the underlying samplers directly for reference comparison:
 sudo "$(which python)" -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>
@@ -111,7 +111,7 @@ sudo "$(which py-spy)" record -p <PID> -d 5 -f raw -o pyspy.folded
 Run as Administrator if attaching outside your user session (no `sudo` needed):
 
 ```powershell
-python -m sampler.cli --pid <PID> --output samples.folded
+python -m sampler.cli --pid <PID> --format folded --output samples.folded
 
 # Or run the underlying samplers directly for reference comparison:
 python -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>

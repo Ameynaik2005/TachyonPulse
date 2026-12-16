@@ -10,10 +10,8 @@
 - Successfully executed all 4 unit tests.
 
 ## Pending Tasks
-
-- Implement actual Tachyon sampling and process attachment.
-- Configure Linux `ptrace` permissions.
-- Coordinate with Shriyash on the sample output format.
+- Integrate and validate the profiler's HTML and collapsed stack output.
+- Continue testing profiler attachment and sampling reliability.
 
 ## Test Results
 
