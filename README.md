@@ -171,9 +171,54 @@ The following assignments represent the team's Week 1 development plan.
 
 ## Getting Started
 
-Setup instructions will appear here once the first working version of the sampler is ready.
+> **Prerequisite:** **Python 3.15.x** is required for `profiling.sampling` (PEP 799 Tachyon). See [docs/setup.md](docs/setup.md) for full cross-platform instructions (Windows, macOS, Linux/WSL2) and OS `ptrace` permissions.
 
-Installation, configuration, and usage documentation will be added as development progresses.
+### 1. Set up the environment
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+cd TachyonPulse
+
+python3.15 -m venv .venv
+source .venv/bin/activate        # Windows PowerShell: .venv\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### 2. Run the test suite
+
+```bash
+python -m pytest -q
+```
+
+### 3. Start the target app and generate load
+
+In **Terminal 1**, start the FastAPI target application (prints its `<PID>` on startup and listens on `http://127.0.0.1:8000`):
+
+```bash
+python -m target_app.main
+```
+
+In **Terminal 2**, generate concurrent traffic against the endpoints (including `/slow-io`, `/block`, and `/json-block`):
+
+```bash
+python benchmarks/test_concurrency.py
+```
+
+### 4. Profile by PID with the TachyonPulse CLI
+
+In **Terminal 3** (with `.venv` active), validate the PID or capture collapsed stack samples to `samples.folded`:
+
+```bash
+# Validate PID only
+python -m sampler.cli --pid <PID> --validate-only
+
+# Attach and dump collapsed stacks (Linux/macOS; omit sudo on Windows)
+sudo "$(which python)" -m sampler.cli --pid <PID> --output samples.folded
+```
+
+See [docs/target_app.md](docs/target_app.md) for endpoint details and [docs/sample-format.md](docs/sample-format.md) for the `.folded` output format.
 
 ---
 

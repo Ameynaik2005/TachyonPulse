@@ -38,11 +38,12 @@
 - Implemented `dump_samples` in `sampler/dump.py` using Python 3.15's `profiling.sampling` (`CollapsedStackCollector`).
 - Added 3 unit tests in `tests/test_dump.py` and verified `dump_samples` against `toy_target.py` (`samples.folded`).
 - Integrated `dump_samples` into `sampler/attach.py` and `sampler/cli.py`, and verified live profiling against `target_app` under load (captured `/block` and `/json-block` in `samples.folded`).
+- Updated `README.md` with Getting Started setup and run commands.
 - Successfully executed all 11 integrated unit and API tests.
 
 ## Pending Tasks
 
-- Update `README.md` and open a PR to `main`.
+- Open a PR from `intern-shriyash` to `main` and tag `week1-baseline` after merging.
 
 ## Test Results
 
