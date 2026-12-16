@@ -169,14 +169,128 @@ The following assignments represent the team's Week 1 development plan.
 
 *Assignments may evolve as the project progresses through subsequent development phases.*
 
+
 ## Getting Started
 
 ### Prerequisites
 
-- Ubuntu 24.04 or a compatible Linux environment.
-- Python 3.15.3.
-- Git.
-- Python 3.15.3 installed and managed using [pyenv](https://github.com/pyenv/pyenv).
+- Python 3.15.x
+- Git
+- Ubuntu/Linux, macOS, or Windows with WSL2
+- Python 3.15 virtual environment
+
+See [docs/setup.md](docs/setup.md) for detailed installation instructions and operating-system-specific permissions.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Ameynaik2005/TachyonPulse.git
+cd TachyonPulse
+```
+
+### 2. Create a Virtual Environment
+
+For Ubuntu/Linux/WSL2:
+
+```bash
+python3.15 -m venv .venv-linux
+source .venv-linux/bin/activate
+```
+
+For Windows PowerShell:
+
+```powershell
+py -3.15 -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+### 3. Install Dependencies
+
+```bash
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
+
+### 4. Run Automated Tests
+
+```bash
+python -m pytest -v
+```
+
+### 5. Start a Target Python Process
+
+Start the FastAPI target application:
+
+```bash
+python -m uvicorn target_app.main:app --host 127.0.0.1 --port 8000
+```
+
+Keep this terminal running and note the process ID (PID).
+
+### 6. Validate the Target Process
+
+Open another terminal, activate the virtual environment, and run:
+
+```bash
+python -m sampler.cli --pid <PID> --validate-only
+```
+
+Replace `<PID>` with the actual process ID.
+
+### 7. Generate Profiling Output
+
+**Option A: HTML Flame Graph**
+
+```bash
+python -m sampler.cli --pid <PID> --format html --output profile.html
+```
+
+**Option B: Collapsed Stack Samples**
+
+```bash
+python -m sampler.cli --pid <PID> --format folded --output samples.folded
+```
+
+### 8. Verify Generated Files
+
+For HTML:
+
+```bash
+ls -lh profile.html
+```
+
+For collapsed stacks:
+
+```bash
+ls -lh samples.folded
+```
+
+Open the HTML report in a browser or inspect the `.folded` file using a text editor.
+
+### Linux Process Tracing Permissions
+
+Linux security restrictions may prevent attaching to another process.
+
+Check the current Yama setting:
+
+```bash
+cat /proc/sys/kernel/yama/ptrace_scope
+```
+
+For controlled profiling tests, temporarily allow process tracing:
+
+```bash
+echo 0 | sudo tee /proc/sys/kernel/yama/ptrace_scope
+```
+
+After testing, restore the restricted setting:
+
+```bash
+echo 1 | sudo tee /proc/sys/kernel/yama/ptrace_scope
+```
+
+**Security Note:** Only relax process tracing restrictions when necessary for controlled testing. Restore the original setting afterwards.
+
 
 ### 1. Clone the Repository
 

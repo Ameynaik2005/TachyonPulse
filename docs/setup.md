@@ -9,7 +9,7 @@ Cross-platform setup and verification guide for **TachyonPulse** on **Windows**,
 1. [Prerequisites](#prerequisites)
 2. [Quick Start by OS](#quick-start-by-os)
 3. [Verify & Run Tests](#verify--run-tests)
-4. [Manual Profiling & FlameGraphs](#manual-profiling--flamegraphs)
+4. [Profiling & FlameGraphs](#profiling--flamegraphs)
 5. [OS Permissions Reference](#os-permissions-reference)
 
 ---
@@ -58,7 +58,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-This installs `pytest` (test runner) and `py-spy` (reference sampler for format verification).
+This installs `pytest` and `httpx` (testing), `fastapi` and `uvicorn` (target app), and `py-spy` (reference sampler for format verification).
 
 ---
 
@@ -82,9 +82,9 @@ python -m sampler.cli --pid <PID> --validate-only
 
 ---
 
-## Manual Profiling & FlameGraphs
+## Profiling & FlameGraphs
 
-Before `sampler/dump.py` is wired into `sampler.cli`, you can test raw stack sampling against `toy_target.py`.
+Use `sampler.cli` (backed by `sampler/dump.py` and `profiling.sampling`) or the reference tools directly to capture `.folded` samples against `toy_target.py` or `target_app.main`.
 
 ### Step 1 — Start the target process (Terminal 1)
 
@@ -92,13 +92,16 @@ Before `sampler/dump.py` is wired into `sampler.cli`, you can test raw stack sam
 python toy_target.py
 ```
 
-It prints its `<PID>` immediately and stays busy for 120 seconds.
+It prints its `<PID>` immediately and stays busy for 120 seconds. (Alternatively, start `python -m target_app.main` and send traffic to `http://127.0.0.1:8000/block` or `/json-block`.)
 
 ### Step 2 — Capture `.folded` samples (Terminal 2, `.venv` active)
 
 #### Linux / WSL2 / macOS
 
 ```bash
+sudo "$(which python)" -m sampler.cli --pid <PID> --output samples.folded
+
+# Or run the underlying samplers directly for reference comparison:
 sudo "$(which python)" -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>
 sudo "$(which py-spy)" record -p <PID> -d 5 -f raw -o pyspy.folded
 ```
@@ -108,6 +111,9 @@ sudo "$(which py-spy)" record -p <PID> -d 5 -f raw -o pyspy.folded
 Run as Administrator if attaching outside your user session (no `sudo` needed):
 
 ```powershell
+python -m sampler.cli --pid <PID> --output samples.folded
+
+# Or run the underlying samplers directly for reference comparison:
 python -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>
 py-spy record -p <PID> -d 5 -f raw -o pyspy.folded
 ```
@@ -159,4 +165,4 @@ Open `flame.svg` in any browser to inspect call stacks interactively.
 
 ---
 
-*Status: The current CLI validates process IDs (`--validate-only`). Integration of `profiling.sampling` into `sampler/attach.py` is scheduled for Week 1 Days 3–4.*
+*Status: `sampler.cli` validates process IDs (`--validate-only`) and captures collapsed stacks via `sampler/dump.py` (`profiling.sampling`).*
