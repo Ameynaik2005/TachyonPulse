@@ -1,5 +1,4 @@
-import time, threading 
-
+import time, threading
 
 from fastapi import APIRouter
 
@@ -9,14 +8,16 @@ router = APIRouter()
 _leaked = []
 
 
-@router.get("/leak")
-def leak(mb: int = 1):
-    _leaked.append("x" * (mb * 1024 * 1024))
-    return {"leaked_chunks": len(_leaked), "approx_total_mb": len(_leaked) * mb} 
-    def _burn(seconds):
+def _burn(seconds):
     end = time.time() + seconds
     while time.time() < end:
         sum(i * i for i in range(10000))
+
+
+@router.get("/leak")
+def leak(mb: int = 1):
+    _leaked.append("x" * (mb * 1024 * 1024))
+    return {"leaked_chunks": len(_leaked), "approx_total_mb": len(_leaked) * mb}
 
 
 @router.get("/cpu")
@@ -35,5 +36,4 @@ def threads(n: int = 4, seconds: int = 2):
     for t in ts:
         t.join()
     return {"threads": n, "seconds": seconds}
-
-
+    
