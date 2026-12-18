@@ -229,3 +229,9 @@ profile.html
 profile-linux.html
 *.folded
 fastapi-profile.html
+
+# Node / Vite UI
+node_modules/
+ui/dist/
+ui/.vite/
+*.local

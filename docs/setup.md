@@ -9,8 +9,9 @@ Cross-platform setup and verification guide for **TachyonPulse** on **Windows**,
 1. [Prerequisites](#prerequisites)
 2. [Quick Start by OS](#quick-start-by-os)
 3. [Verify & Run Tests](#verify--run-tests)
-4. [Profiling & FlameGraphs](#profiling--flamegraphs)
-5. [OS Permissions Reference](#os-permissions-reference)
+4. [Frontend Dashboard (`ui/`)](#frontend-dashboard-ui)
+5. [Profiling & FlameGraphs](#profiling--flamegraphs)
+6. [OS Permissions Reference](#os-permissions-reference)
 
 ---
 
@@ -19,6 +20,7 @@ Cross-platform setup and verification guide for **TachyonPulse** on **Windows**,
 | Requirement | Version / Notes |
 | --- | --- |
 | **Python** | **3.15.x** *(required for `profiling.sampling` / PEP 799 Tachyon)* |
+| **Node.js & npm** | **Recent LTS / Current** *(required for the React + Vite dashboard in `ui/`)* |
 | **Git** | Any recent version |
 | **Terminal** | PowerShell / CMD (Windows), zsh / Terminal (macOS), Bash / zsh (Linux & WSL2) |
 | **Perl + FlameGraph** *(optional)* | Needed only if rendering SVGs locally with [brendangregg/FlameGraph](https://github.com/brendangregg/FlameGraph) |
@@ -79,6 +81,27 @@ python -m sampler.cli --help
 python -c "import os; print(os.getpid())"
 python -m sampler.cli --pid <PID> --validate-only
 ```
+
+---
+
+## Frontend Dashboard (`ui/`)
+
+The React + Vite dashboard lives in `ui/`. Install its Node dependencies and run the dev server, linter, or production build from the repository root or inside `ui/`:
+
+```bash
+cd ui
+npm install
+
+# Start the Vite development server
+npm run dev
+
+# Run lint and production build checks
+npm run lint
+npm run build
+```
+
+> [!NOTE]
+> `node_modules/`, `ui/dist/`, and `ui/.vite/` are ignored by `.gitignore`.
 
 ---
 
@@ -165,4 +188,4 @@ Open `flame.svg` in any browser to inspect call stacks interactively.
 
 ---
 
-*Status: `sampler.cli` validates process IDs (`--validate-only`) and captures collapsed stacks via `sampler/dump.py` (`profiling.sampling`).*
+*Status: `sampler.cli` validates process IDs (`--validate-only`) and captures collapsed stacks via `sampler/dump.py` (`profiling.sampling`); the React + Vite dashboard scaffold is available in `ui/`.*
