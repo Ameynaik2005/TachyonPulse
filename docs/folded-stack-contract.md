@@ -1,91 +1,110 @@
 # Folded-Stack Format Contract (CLI <-> UI)
 
-> **Status:** Draft (Week 2, Day 1)  
+> **Status:** **FROZEN (v1.0 — Week 2, Day 2)**  
 > **Owners:** Shriyash Dharkar (UI & Converter) & Amey Naik (`--async-aware` CLI)  
-> **Target Freeze Date:** Week 2, Day 2
+> **Reference Implementation:** Python 3.15 `profiling.sampling.stack_collector.CollapsedStackCollector` & `sampler/converter.py`
 
-This document proposes the shared folded-stack text contract between TachyonPulse's CLI sampler (`sampler/`) and the React + `d3-flame-graph` dashboard (`ui/`), as well as the Week 3 `diff_engine/`. It builds directly on the Week 1 format documented in [sample-format.md](file:///home/shrriyash/Knowledge%20Development/Internship/TachyonPulse/docs/sample-format.md).
+This document defines the frozen folded-stack text contract shared across TachyonPulse's sampler (`sampler/`), raw-sample converter (`sampler/converter.py`), React + `d3-flame-graph` dashboard (`ui/`), and Week 3 `diff_engine/`.
 
 ---
 
-## 1. Week 1 Baseline (Raw Synchronous / Thread Stacks)
+## 1. Frozen Line Grammar (`v1.0`)
 
-Observed in `sampler/dump.py` (`CollapsedStackCollector`), `samples.folded`, and `tachyon.folded`:
+Every non-empty, non-comment line in a `.folded` file MUST conform to:
 
 ```text
 tid:<thread_id>;<frame_1>;<frame_2>;...;<frame_n> <sample_count>
 ```
 
-- **Root prefix:** `tid:<thread_id>` (integer OS/interpreter thread ID).
-- **Frame delimiter:** `;` (semicolon), ordered **outermost -> innermost** (entry frame on the left, sampled leaf frame on the right).
-- **Frame syntax:** `<filename>:<function>:<line_number>` (for example, `toy_target.py:slow_leaf:13` or `base_events.py:BaseEventLoop._run_once:2073`).
-- **Sample count:** Single ASCII space followed by a positive integer (`>= 1`) at the end of the line.
+### Token Rules
 
-Example from Week 1 (`samples.folded`):
+| Token | Format | Details |
+| :--- | :--- | :--- |
+| **Thread root** | `tid:<thread_id>` | Always the first `;`-delimited token. Integer OS/interpreter thread ID (uses `tid:0` when converting sources without thread IDs, such as `py-spy`). |
+| **Python frame** | `<filename>:<function>:<line>` | Uses `os.path.basename(file)` (for example, `toy_target.py:slow_leaf:13` or `async_routes.py:block:39`). Ordered **outermost -> innermost**. |
+| **Async task boundary (`--async-aware`)** | `<task>:<task_name>:0` *(or `task:<task_name>`)* | Emitted by Python 3.15 `profiling.sampling` (`iter_async_frames` + `CollapsedStackCollector`) as `FrameInfo(("<task>", None, task_name, None))`, producing `<task>:<task_name>:0`. Consumers also accept `task:<task_name>` for custom/converted traces. |
+| **Special / synthetic frames** | `<native>`, `<GC>`, `<frozen ...>:<func>:<line>` | Preserved verbatim when `file == "~"` and `line == 0` (`<native>`, `<GC>`) or for frozen stdlib modules. |
+| **Sample count** | `<sample_count>` | Positive integer (`>= 1`) separated from the stack path by a **single trailing ASCII space** (` `). |
+
+### Ordering & Aggregation
+
+- **Encoding & line endings:** UTF-8, `\n` line endings (parsers MUST also tolerate `\r\n` on input).
+- **Comments & blank lines:** Lines starting with `#` and blank/whitespace-only lines are ignored on read.
+- **Deduplication:** Duplicate stack paths are merged by summing their `<sample_count>` values.
+- **Canonical sort order:** Descending by `<sample_count>`, then lexicographically ascending by stack path (matching `CollapsedStackCollector.export`).
+
+---
+
+## 2. Examples
+
+### Synchronous / Thread Stack (Week 1 Tachyon)
 
 ```text
-tid:909281;<frozen runpy>:_run_module_as_main:201;...;selectors.py:EpollSelector.select:452 4995
+tid:595443;toy_target.py:<module>:27;toy_target.py:busy:18;toy_target.py:slow_leaf:13;toy_target.py:slow_leaf.<locals>.<genexpr>:13 2292
+tid:595443;toy_target.py:<module>:27;toy_target.py:busy:18;toy_target.py:slow_leaf:13 1376
+```
+
+### Converted `py-spy` (`-f raw`) Stack -> Frozen Format
+
+Input (`pyspy.folded`):
+
+```text
+<module> (toy_target.py:27);busy (toy_target.py:18);slow_leaf (toy_target.py:13) 143
+```
+
+Converted output (`sampler/converter.py`):
+
+```text
+tid:0;toy_target.py:<module>:27;toy_target.py:busy:18;toy_target.py:slow_leaf:13 143
+```
+
+### Async-Aware Stack (`--async-aware --collapsed`)
+
+```text
+tid:909281;<task>:Task-12:0;async_routes.py:block:39;time.py:sleep:0 50
+tid:909281;<task>:Task-15:0;async_routes.py:json_block:49;json/__init__.py:loads:346 42
 ```
 
 ---
 
-## 2. Week 2 Proposed Extension (`--async-aware`)
+## 3. UI Flamegraph Tree Contract (`d3-flame-graph`)
 
-When Amey's `--async-aware` flag reconstructs coroutine `await` chains, the UI and converter need a consistent way to distinguish (and group) coroutine tasks alongside OS threads without breaking standard folded-stack tooling.
+Both `sampler/converter.py` (`folded_to_flamegraph_tree`) and `ui/src/utils/foldedParser.js` transform frozen `.folded` lines into the hierarchical object expected by `d3-flame-graph`:
 
-### Option A (Recommended): `task:` Root Prefix + Standard Frame Tokens
-
-Represent reconstructed async task stacks with a `task:<task_name>` (or `task:<task_id>:<task_name>`) root token in place of (or immediately beneath) `tid:<thread_id>`:
-
-```text
-tid:<thread_id>;task:<task_name>;<frame_1>;<frame_2>;...;<frame_n> <sample_count>
+```json
+{
+  "name": "root",
+  "value": 92,
+  "children": [
+    {
+      "name": "tid:909281",
+      "value": 92,
+      "children": [
+        {
+          "name": "<task>:Task-12:0",
+          "value": 50,
+          "children": [
+            {
+              "name": "async_routes.py:block:39",
+              "value": 50,
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
 ```
 
-Or, when thread affinity is omitted for pure coroutine await-chain dumps:
-
-```text
-task:<task_name>;<frame_1>;<frame_2>;...;<frame_n> <sample_count>
-```
-
-Example (illustrative, matching `target_app/async_routes.py`):
-
-```text
-tid:909281;task:Task-12;async_routes.py:block:39;time.py:sleep:0 50
-tid:909281;task:Task-15;async_routes.py:json_block:49;json/__init__.py:loads:346 42
-```
-
-### Option B: Annotated Async Frames
-
-Mark coroutine frames with an `[async]` suffix inside the frame name while keeping the `tid:<thread_id>` root:
-
-```text
-tid:909281;async_routes.py:slow_io [async]:29;asyncio/tasks.py:sleep [async]:649 12
-```
-
-**Why Option A is preferred for the UI:** Grouping by `task:<task_name>` immediately separates concurrent FastAPI requests in the flamegraph instead of merging unrelated coroutines under `BaseEventLoop._run_once`, while keeping individual frame names clean and compatible with `flamegraph.pl` and `d3-flame-graph`.
+- Every node has `name` (`string`), `value` (`number`, inclusive sample count equal to self + descendants), and `children` (`array`).
+- Child nodes are sorted descending by `value`, then ascending by `name`.
 
 ---
 
-## 3. Parsing & Validation Rules (UI + Day 2 Converter)
+## 4. Day 2 Freeze Decisions
 
-Regardless of whether a profile comes from Week 1 (`samples.folded`) or Week 2 (`--async-aware`), the Day 2 converter and Day 3 `d3-flame-graph` loader will follow these rules:
-
-1. **Encoding & line endings:** UTF-8 plain text; handle both `\n` and `\r\n`.
-2. **Blank lines & comments:** Ignore empty/whitespace-only lines and lines starting with `#`.
-3. **Line grammar:**
-   - Split on the **last** space (` `) to separate `<stack_path>` and `<count>`.
-   - `<count>` must parse as a positive integer (`> 0`).
-   - `<stack_path>` is split on `;` into non-empty frame tokens (`outermost -> innermost`).
-4. **Duplicate stacks:** If the same `<stack_path>` appears on multiple lines, sum the `<count>` values during tree construction.
-5. **Hierarchy output for `d3-flame-graph`:** Folded lines are aggregated into a single root node (`{ name: "root", value: <total_samples>, children: [...] }`) where each frame token maps to a child node `{ name, value, children }` with `value` equal to the inclusive sample count.
-
----
-
-## 4. Alignment Checklist for Amey (Freeze on Day 2)
-
-Please confirm or adjust the following before Day 2 freeze:
-
-- [ ] **Root prefix for async stacks:** Confirm `tid:<id>;task:<name>;...` vs `task:<name>;...` vs another prefix emitted by Python 3.15's async stack API.
-- [ ] **Exact `--async-aware` CLI output behavior:** Confirm whether `--async-aware` writes `.folded` via `--format folded --output <path>` and whether stdout or file output is used in the Week 2 demo.
-- [ ] **Thread/IDLE filtering:** Confirm whether `EpollSelector.select` idle frames remain in raw `.folded` files (and are optionally filtered/toggled in the UI) or are stripped by the CLI.
-- [ ] **Frame formatting:** Confirm `<filename>:<function>:<line_number>` remains unchanged for both sync and async frames.
+- [x] **Confirmed base grammar:** `tid:<thread_id>;<frame_1>;...;<frame_n> <sample_count>` matching Python 3.15 `CollapsedStackCollector`.
+- [x] **Confirmed async task boundary representation:** `<task>:<task_name>:0` (with parser support for `task:<task_name>`).
+- [x] **Confirmed converter rules:** `sampler/converter.py` converts Week 1 `py-spy` raw and Tachyon collapsed samples into canonical frozen `.folded` (and optional `d3-flame-graph` JSON).
+- [x] **Confirmed idle-frame policy:** Raw `.folded` preserves all frames (including `EpollSelector.select`); optional idle filtering is handled non-destructively at view/analysis time.

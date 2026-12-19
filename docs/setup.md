@@ -101,7 +101,7 @@ npm run build
 ```
 
 > [!NOTE]
-> `node_modules/`, `ui/dist/`, and `ui/.vite/` are ignored by `.gitignore`.
+> `ui/` includes bundled static sample profiles in `ui/src/data/` (`async_target.folded` and `toy_target.folded`), so `npm run dev` runs standalone without a live target. `node_modules/`, `ui/dist/`, and `ui/.vite/` are ignored by `.gitignore`.
 
 ---
 
@@ -142,7 +142,17 @@ py-spy record -p <PID> -d 5 -f raw -o pyspy.folded
 ```
 
 > [!NOTE]
-> `*.folded` files are ignored by `.gitignore` so sample dumps are never accidentally committed.
+> Root `*.folded` capture dumps are ignored by `.gitignore` so ad-hoc samples are never accidentally committed (`!ui/src/data/*.folded` keeps bundled UI sample profiles tracked).
+
+### Convert Raw Samples to the Frozen Folded Format
+
+Use `sampler.converter` to normalize Week 1 raw samples (`py-spy -f raw` or Tachyon `.folded`) into the frozen v1.0 contract documented in `docs/folded-stack-contract.md`:
+
+```bash
+python -m sampler.converter pyspy.folded -o converted.folded
+# Or export directly as a d3-flame-graph JSON hierarchy:
+python -m sampler.converter pyspy.folded -o converted.json --json
+```
 
 ### Step 3 — Generate `flame.svg`
 
@@ -188,4 +198,4 @@ Open `flame.svg` in any browser to inspect call stacks interactively.
 
 ---
 
-*Status: `sampler.cli` validates process IDs (`--validate-only`) and captures collapsed stacks via `sampler/dump.py` (`profiling.sampling`); the React + Vite dashboard scaffold is available in `ui/`.*
+*Status: `sampler.cli` validates process IDs (`--validate-only`) and captures collapsed stacks via `sampler/dump.py`; `sampler/converter.py` normalizes raw samples into the frozen v1.0 contract; `ui/` runs standalone with static sample profiles.*

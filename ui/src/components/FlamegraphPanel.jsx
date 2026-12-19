@@ -1,42 +1,78 @@
-const MOCK_STACK_FRAMES = [
-  { label: 'root (all samples)', width: '100%', background: '#f59e0b' },
-  { label: 'tid:909281 · server.py:Server.run:87', width: '92%', background: '#fb923c' },
-  { label: 'base_events.py:BaseEventLoop._run_once:2073', width: '68%', background: '#f97316' },
-  { label: 'async_routes.py:json_block:49 · json.loads', width: '44%', background: '#ef4444' },
-]
+const BAR_PALETTE = ['#f97316', '#fb923c', '#f59e0b', '#ef4444', '#38bdf8']
 
-export function FlamegraphPanel() {
+export function FlamegraphPanel({ parsed, parseError }) {
+  const total = parsed.totalSamples || 1
+  const topStacks = parsed.stacks.slice(0, 8)
+
   return (
     <section className="panel" aria-labelledby="flamegraph-panel-title">
       <div className="panel-header">
         <h2 id="flamegraph-panel-title" className="panel-title">
-          Flamegraph Canvas
+          Flamegraph Canvas (Static Profile Preview)
         </h2>
         <span className="panel-tag">d3-flame-graph · Day 3</span>
       </div>
 
       <div className="panel-body">
-        <div className="flamegraph-placeholder">
-          <h3>Dashboard Scaffold Ready</h3>
-          <p>
-            This viewport will render interactive folded-stack profiles using{' '}
-            <code>d3-flame-graph</code>. On Day 2 we freeze the{' '}
-            <code>--async-aware</code> folded-stack contract and wire a static
-            sample profile converter.
-          </p>
-
-          <div className="mock-bars" aria-hidden="true">
-            {MOCK_STACK_FRAMES.map((frame) => (
-              <div
-                key={frame.label}
-                className="mock-bar"
-                style={{ width: frame.width, background: frame.background }}
-              >
-                {frame.label}
-              </div>
-            ))}
+        {parseError ? (
+          <div className="parse-error" role="alert">
+            <strong>Failed to parse folded profile:</strong> {parseError}
           </div>
-        </div>
+        ) : (
+          <div className="stack-preview-container">
+            <div className="preview-banner">
+              <span>
+                Static profile parsed into a <code>d3-flame-graph</code> hierarchy (
+                <strong>{parsed.tree.children.length}</strong> root thread branch
+                {parsed.tree.children.length === 1 ? '' : 'es'},{' '}
+                <strong>{parsed.totalSamples.toLocaleString()}</strong> samples).
+              </span>
+            </div>
+
+            {topStacks.length === 0 ? (
+              <p className="empty-hint">
+                No active stacks remain under the current filter. Uncheck{' '}
+                <strong>Hide Idle Poll</strong> to view idle selector frames.
+              </p>
+            ) : (
+              <ul className="stack-bars" aria-label="Top folded stacks">
+                {topStacks.map((entry, idx) => {
+                  const pct = (entry.count / total) * 100
+                  const barWidth = Math.max(pct, 3)
+                  const color = BAR_PALETTE[idx % BAR_PALETTE.length]
+                  const leaf = entry.frames[entry.frames.length - 1]
+                  const taskOrTid =
+                    entry.frames.find(
+                      (frame) =>
+                        frame.startsWith('<task>:') || frame.startsWith('task:'),
+                    ) ?? entry.frames[0]
+
+                  return (
+                    <li className="stack-bar-row" key={entry.stack}>
+                      <div className="stack-bar-meta">
+                        <span className="stack-bar-label" title={entry.stack}>
+                          <code>{taskOrTid}</code> → <strong>{leaf}</strong>
+                        </span>
+                        <span className="stack-bar-count">
+                          {entry.count.toLocaleString()} ({pct.toFixed(1)}%)
+                        </span>
+                      </div>
+                      <div className="stack-bar-track">
+                        <div
+                          className="stack-bar-fill"
+                          style={{ width: `${barWidth}%`, background: color }}
+                        />
+                      </div>
+                      <div className="stack-path-line" title={entry.stack}>
+                        {entry.stack}
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
     </section>
   )

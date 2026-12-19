@@ -228,6 +228,7 @@ profile.html
 .venv-linux/
 profile-linux.html
 *.folded
+!ui/src/data/*.folded
 fastapi-profile.html
 
 # Node / Vite UI
