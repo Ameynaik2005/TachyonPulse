@@ -30,25 +30,42 @@ def test_folded_output(mock_run, tmp_path):
     assert "--flamegraph" not in command
 
 
+def test_async_aware_profiling(tmp_path):
+    from unittest.mock import patch
 
-@patch("sampler.attach.subprocess.run")
-def test_async_aware_profiling(mock_run, tmp_path):
     output = tmp_path / "async-profile.txt"
 
-    attach_to_process(
-        1234,
-        output,
-        output_format="folded",
-        async_aware=True,
-        async_mode="all",
-    )
+    with patch("sampler.attach.CombinedSampleProfiler") as mock_profiler, \
+         patch("sampler.attach.CombinedCollapsedStackCollector") as mock_collector:
 
-    command = mock_run.call_args[0][0]
+        attach_to_process(
+            1234,
+            output,
+            output_format="folded",
+            async_aware=True,
+            async_mode="all",
+        )
 
-    assert "--async-aware" in command
-    assert "--async-mode" in command
-    assert command[command.index("--async-mode") + 1] == "all"
-    assert "--all-threads" not in command
+        mock_profiler.assert_called_once_with(
+            1234,
+            sample_interval_usec=1000,
+            all_threads=True,
+            async_mode="all",
+            blocking=False,
+        )
+
+        mock_collector.assert_called_once_with(
+            sample_interval_usec=1000,
+        )
+
+        mock_profiler.return_value.sample.assert_called_once_with(
+            mock_collector.return_value,
+            duration_sec=10,
+        )
+
+        mock_collector.return_value.export.assert_called_once_with(output)  
+
+
 
 
 @patch("sampler.attach.subprocess.run")
