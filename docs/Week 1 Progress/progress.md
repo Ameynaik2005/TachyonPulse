@@ -10,10 +10,8 @@
 - Successfully executed all 4 unit tests.
 
 ## Pending Tasks
-
-- Implement actual Tachyon sampling and process attachment.
-- Configure Linux `ptrace` permissions.
-- Coordinate with Shriyash on the sample output format.
+- Integrate and validate the profiler's HTML and collapsed stack output.
+- Continue testing profiler attachment and sampling reliability.
 
 ## Test Results
 
@@ -35,22 +33,24 @@
 - Verified collapsed stack sampling with Tachyon (`profiling.sampling`) and `py-spy` on `toy_target.py`.
 - Generated and verified flamegraph visualization (`flame.svg`).
 - Documented the sample output format in `docs/sample-format.md`.
-- Successfully executed all 4 unit tests.
+- Implemented `dump_samples` in `sampler/dump.py` using Python 3.15's `profiling.sampling` (`CollapsedStackCollector`).
+- Added 3 unit tests in `tests/test_dump.py` and verified `dump_samples` against `toy_target.py` (`samples.folded`).
+- Integrated `dump_samples` into `sampler/attach.py` and `sampler/cli.py`, and verified live profiling against `target_app` under load (captured `/block` and `/json-block` in `samples.folded`).
+- Updated `README.md` with Getting Started setup and run commands.
+- Successfully executed all 11 integrated unit and API tests.
 
 ## Pending Tasks
 
-- Implement `dump_samples` in `sampler/dump.py` with unit tests.
-- Integrate `dump_samples` into the CLI and test against the target app.
-- Update `README.md` and open a PR to `main`.
+- Open a PR from `intern-shriyash` to `main` and tag `week1-baseline` after merging.
 
 ## Test Results
 
 - Python Version: 3.15.2
 - Pytest Version: 9.2.0
-- Total Tests: 4
-- Passed: 4
+- Total Tests: 11
+- Passed: 11
 - Failed: 0
-- Execution Time: 0.01 seconds
+- Execution Time: 1.21 seconds
 
 ---
 

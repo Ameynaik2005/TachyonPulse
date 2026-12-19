@@ -1,5 +1,3 @@
-
-
 """Command-line interface for TachyonPulse."""
 
 import argparse
@@ -7,14 +5,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-from sampler.attach import attach_to_process
+from sampler.attach import attach_to_process, dump_to_file
 from sampler.pid_utils import validate_pid
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="tachyonpulse",
-        description="Attach TachyonPulse to a running Python process.",
+        description="Profile a running Python process.",
     )
 
     parser.add_argument(
@@ -27,8 +25,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output",
         type=Path,
-        default=Path("profile.html"),
-        help="File where profiling output will be saved.",
+        default=None,
+        help="Output file path.",
     )
 
     parser.add_argument(
@@ -94,14 +92,23 @@ def main() -> int:
         print("Validation completed. No attachment was attempted.")
         return 0
 
+    output = args.output or (
+        Path("profile.html")
+        if args.format == "html"
+        else Path("samples.folded")
+    )
+
     try:
-        attach_to_process(
-            args.pid,
-            args.output,
-            output_format=args.format,
-            async_aware=args.async_aware,
-            async_mode=args.async_mode,
-        )
+        if args.async_aware or args.format == "html":
+            attach_to_process(
+                args.pid,
+                output,
+                output_format=args.format,
+                async_aware=args.async_aware,
+                async_mode=args.async_mode,
+            )
+        else:
+            dump_to_file(args.pid, output)
 
     except PermissionError:
         print(
@@ -109,6 +116,10 @@ def main() -> int:
             file=sys.stderr,
         )
         return 2
+
+    except RuntimeError as exc:
+        print(f"Sampling failed: {exc}", file=sys.stderr)
+        return 3
 
     except subprocess.CalledProcessError as exc:
         print(
@@ -121,7 +132,7 @@ def main() -> int:
         print(f"Error: could not start Tachyon: {exc}", file=sys.stderr)
         return 3
 
-    print(f"Profiling output saved to: {args.output}")
+    print(f"Profiling output saved to: {output}")
     return 0
 
 

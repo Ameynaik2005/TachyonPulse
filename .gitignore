@@ -228,3 +228,4 @@ profile.html
 .venv-linux/
 profile-linux.html
 *.folded
+fastapi-profile.html

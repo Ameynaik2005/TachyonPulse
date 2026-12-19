@@ -6,6 +6,7 @@ from pathlib import Path
 
 from sampler.combined_collector import CombinedCollapsedStackCollector
 from sampler.combined_profiler import CombinedSampleProfiler
+from sampler.dump import dump_samples
 
 
 def attach_to_process(
@@ -46,7 +47,7 @@ def attach_to_process(
         collector.export(output)
         return
 
-    # Preserve the native profiler for other output modes.
+    # Use the native profiler for HTML and other supported modes.
     command = [
         sys.executable,
         "-m",
@@ -77,3 +78,21 @@ def attach_to_process(
     ])
 
     subprocess.run(command, check=True)
+
+
+def dump_to_file(
+    pid: int,
+    output: Path,
+    duration: float = 5.0,
+    rate_hz: int = 1000,
+    all_threads: bool = True,
+) -> Path:
+    """Capture collapsed stack samples into a .folded file."""
+
+    return dump_samples(
+        pid,
+        output,
+        duration=duration,
+        rate_hz=rate_hz,
+        all_threads=all_threads,
+    )
