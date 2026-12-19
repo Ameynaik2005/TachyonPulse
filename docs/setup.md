@@ -11,7 +11,8 @@ Cross-platform setup and verification guide for **TachyonPulse** on **Windows**,
 3. [Verify & Run Tests](#verify--run-tests)
 4. [Frontend Dashboard (`ui/`)](#frontend-dashboard-ui)
 5. [Profiling & FlameGraphs](#profiling--flamegraphs)
-6. [OS Permissions Reference](#os-permissions-reference)
+6. [Raw-to-Folded Sample Converter](#raw-to-folded-sample-converter)
+7. [OS Permissions Reference](#os-permissions-reference)
 
 ---
 
@@ -144,16 +145,6 @@ py-spy record -p <PID> -d 5 -f raw -o pyspy.folded
 > [!NOTE]
 > Root `*.folded` capture dumps are ignored by `.gitignore` so ad-hoc samples are never accidentally committed (`!ui/src/data/*.folded` keeps bundled UI sample profiles tracked).
 
-### Convert Raw Samples to the Frozen Folded Format
-
-Use `sampler.converter` to normalize Week 1 raw samples (`py-spy -f raw` or Tachyon `.folded`) into the frozen v1.0 contract documented in `docs/folded-stack-contract.md`:
-
-```bash
-python -m sampler.converter pyspy.folded -o converted.folded
-# Or export directly as a d3-flame-graph JSON hierarchy:
-python -m sampler.converter pyspy.folded -o converted.json --json
-```
-
 ### Step 3 — Generate `flame.svg`
 
 Assuming [brendangregg/FlameGraph](https://github.com/brendangregg/FlameGraph) is cloned **next to** your `TachyonPulse` folder:
@@ -183,6 +174,49 @@ Run from **inside `TachyonPulse/`**:
   ```
 
 Open `flame.svg` in any browser to inspect call stacks interactively.
+
+---
+
+## Raw-to-Folded Sample Converter
+
+Use [sampler/converter.py](../sampler/converter.py) to convert Week 1 raw samples (`py-spy -f raw` or Tachyon `.folded` captures) into the frozen v1.0 contract documented in [folded-stack-contract.md](folded-stack-contract.md), or into a `d3-flame-graph` JSON tree.
+
+### CLI Usage
+
+```bash
+# Inspect all CLI flags
+python -m sampler.converter --help
+
+# Auto-detect format (py-spy raw or Tachyon) and write frozen .folded
+python -m sampler.converter pyspy.folded -o converted.folded
+
+# Convert py-spy raw stacks with an explicit fallback thread ID
+python -m sampler.converter pyspy.folded -o converted.folded --format pyspy --default-tid 42
+
+# Normalize a Tachyon sample and drop idle EpollSelector.select poll frames
+python -m sampler.converter samples.folded -o active_only.folded --strip-idle
+
+# Export directly as a d3-flame-graph JSON hierarchy
+python -m sampler.converter tachyon.folded -o flamegraph.json --json
+```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-o`, `--output` | *(required)* | Output `.folded` or `.json` file path |
+| `--format` | `auto` | Input format: `auto`, `tachyon`, or `pyspy` |
+| `--default-tid` | `0` | Thread ID used when input stacks omit `tid:<id>` |
+| `--strip-idle` | `False` | Exclude stacks containing `EpollSelector.select` |
+| `--json` | `False` | Write `d3-flame-graph` JSON instead of `.folded` text |
+
+### Python API
+
+```python
+from sampler.converter import convert_file, convert_folded_text, folded_to_flamegraph_tree
+
+frozen_text = convert_folded_text(raw_text, default_tid=0, strip_idle=True)
+tree = folded_to_flamegraph_tree(frozen_text)
+convert_file("pyspy.folded", "ui/src/data/converted.folded")
+```
 
 ---
 
