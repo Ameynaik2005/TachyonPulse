@@ -35,3 +35,5 @@ if __name__ == "__main__":
     benchmark("/slow-io")
     benchmark("/block")
     benchmark("/json-block")
+    benchmark("/nested-io")
+    benchmark("/nested-block")
