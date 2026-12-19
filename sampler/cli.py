@@ -1,4 +1,3 @@
-
 """Command-line interface for TachyonPulse."""
 
 import argparse
@@ -24,17 +23,30 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
-        "--format",
-        choices=["html", "folded"],
-        default="html",
-        help="Output format: HTML flame graph or collapsed stack samples.",
-    )
-
-    parser.add_argument(
         "--output",
         type=Path,
         default=None,
         help="Output file path.",
+    )
+
+    parser.add_argument(
+        "--format",
+        choices=["html", "folded"],
+        default="html",
+        help="Output format: HTML flame graph or folded stacks.",
+    )
+
+    parser.add_argument(
+        "--async-aware",
+        action="store_true",
+        help="Enable async-aware profiling.",
+    )
+
+    parser.add_argument(
+        "--async-mode",
+        choices=["running", "all"],
+        default="running",
+        help="Select running tasks or all tasks.",
     )
 
     parser.add_argument(
@@ -49,6 +61,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+
+    if args.async_mode != "running" and not args.async_aware:
+        parser.error("--async-mode requires --async-aware.")
 
     try:
         validate_pid(args.pid)
@@ -84,8 +99,14 @@ def main() -> int:
     )
 
     try:
-        if args.format == "html":
-            attach_to_process(args.pid, output)
+        if args.async_aware or args.format == "html":
+            attach_to_process(
+                args.pid,
+                output,
+                output_format=args.format,
+                async_aware=args.async_aware,
+                async_mode=args.async_mode,
+            )
         else:
             dump_to_file(args.pid, output)
 
