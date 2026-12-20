@@ -27,7 +27,7 @@ export function StatsStrip({ parsed, sourceLabel }) {
     {
       label: 'Unique Call Stacks',
       value: parsed.uniqueStacks.toLocaleString(),
-      hint: 'Ready for d3-flame-graph (Day 3)',
+      hint: 'Rendered with d3-flame-graph',
     },
   ]
 

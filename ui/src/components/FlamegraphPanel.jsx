@@ -1,16 +1,144 @@
-const BAR_PALETTE = ['#f97316', '#fb923c', '#f59e0b', '#ef4444', '#38bdf8']
+import { select } from 'd3'
+import flamegraph, { tooltip as flamegraphTooltip } from 'd3-flame-graph'
+import { useEffect, useRef, useState } from 'react'
+
+function getNodeName(node) {
+  return node?.data?.name ?? ''
+}
+
+function tachyonColorMapper(node, originalColor) {
+  if (node.highlight) {
+    return '#facc15'
+  }
+  const name = getNodeName(node)
+  if (name === 'root' || name.startsWith('tid:')) {
+    return '#475569'
+  }
+  if (name.startsWith('<task>:') || name.startsWith('task:')) {
+    return '#38bdf8'
+  }
+  if (name.includes('EpollSelector.select')) {
+    return '#64748b'
+  }
+  return originalColor
+}
 
 export function FlamegraphPanel({ parsed, parseError }) {
+  const containerRef = useRef(null)
+  const detailsRef = useRef(null)
+  const chartRef = useRef(null)
+  const searchTermRef = useRef('')
+
+  const [containerWidth, setContainerWidth] = useState(840)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [isInverted, setIsInverted] = useState(false)
+
+  useEffect(() => {
+    const element = containerRef.current
+    if (!element) {
+      return undefined
+    }
+
+    const updateWidth = () => {
+      const nextWidth = Math.floor(element.clientWidth)
+      if (nextWidth > 0) {
+        setContainerWidth(nextWidth)
+      }
+    }
+
+    updateWidth()
+
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateWidth)
+      return () => window.removeEventListener('resize', updateWidth)
+    }
+
+    const observer = new ResizeObserver(updateWidth)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container || parseError || parsed.totalSamples === 0) {
+      chartRef.current = null
+      if (container) {
+        container.innerHTML = ''
+      }
+      return undefined
+    }
+
+    const tip = flamegraphTooltip
+      .defaultFlamegraphTooltip()
+      .text((d) => {
+        const total = parsed.totalSamples || 1
+        const pct = ((d.value / total) * 100).toFixed(1)
+        return `${getNodeName(d)} (${d.value.toLocaleString()} samples, ${pct}%)`
+      })
+
+    const chart = flamegraph()
+      .width(containerWidth)
+      .cellHeight(28)
+      .transitionDuration(250)
+      .minFrameSize(1)
+      .sort(true)
+      .inverted(isInverted)
+      .tooltip(tip)
+      .setColorMapper(tachyonColorMapper)
+
+    if (detailsRef.current) {
+      chart.setDetailsElement(detailsRef.current)
+    }
+
+    const selection = select(container).datum(parsed.tree)
+    selection.call(chart)
+    chartRef.current = chart
+
+    if (searchTermRef.current.trim()) {
+      chart.search(searchTermRef.current.trim())
+    }
+
+    return () => {
+      chart.destroy()
+      chartRef.current = null
+    }
+  }, [parsed.tree, parsed.totalSamples, parseError, containerWidth, isInverted])
+
+  const handleSearchChange = (event) => {
+    const value = event.target.value
+    searchTermRef.current = value
+    setSearchTerm(value)
+    const chart = chartRef.current
+    if (!chart) {
+      return
+    }
+    if (value.trim()) {
+      chart.search(value.trim())
+    } else {
+      chart.clear()
+    }
+  }
+
+  const handleResetZoom = () => {
+    chartRef.current?.resetZoom()
+  }
+
+  const handleClearSearch = () => {
+    searchTermRef.current = ''
+    setSearchTerm('')
+    chartRef.current?.clear()
+  }
+
+  const topStacks = parsed.stacks.slice(0, 6)
   const total = parsed.totalSamples || 1
-  const topStacks = parsed.stacks.slice(0, 8)
 
   return (
     <section className="panel" aria-labelledby="flamegraph-panel-title">
       <div className="panel-header">
         <h2 id="flamegraph-panel-title" className="panel-title">
-          Flamegraph Canvas (Static Profile Preview)
+          Flamegraph Canvas
         </h2>
-        <span className="panel-tag">d3-flame-graph · Day 3</span>
+        <span className="panel-tag">d3-flame-graph v5</span>
       </div>
 
       <div className="panel-body">
@@ -18,50 +146,103 @@ export function FlamegraphPanel({ parsed, parseError }) {
           <div className="parse-error" role="alert">
             <strong>Failed to parse folded profile:</strong> {parseError}
           </div>
+        ) : parsed.totalSamples === 0 ? (
+          <p className="empty-hint">
+            No active stacks remain under the current filter. Uncheck{' '}
+            <strong>Hide Idle Poll</strong> to view idle selector frames.
+          </p>
         ) : (
-          <div className="stack-preview-container">
-            <div className="preview-banner">
-              <span>
-                Static profile parsed into a <code>d3-flame-graph</code> hierarchy (
-                <strong>{parsed.tree.children.length}</strong> root thread branch
-                {parsed.tree.children.length === 1 ? '' : 'es'},{' '}
-                <strong>{parsed.totalSamples.toLocaleString()}</strong> samples).
+          <div className="flamegraph-workspace">
+            <div className="flamegraph-toolbar">
+              <div className="search-group">
+                <label className="sr-only" htmlFor="frame-search-input">
+                  Search frames
+                </label>
+                <input
+                  id="frame-search-input"
+                  type="search"
+                  className="search-input"
+                  placeholder="Search frames (e.g. json_block, sleep, Task-)..."
+                  value={searchTerm}
+                  onChange={handleSearchChange}
+                />
+                {searchTerm ? (
+                  <button
+                    type="button"
+                    className="nav-button"
+                    onClick={handleClearSearch}
+                  >
+                    Clear
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="toolbar-actions">
+                <label className="toggle-pill">
+                  <input
+                    type="checkbox"
+                    checked={isInverted}
+                    onChange={(event) => setIsInverted(event.target.checked)}
+                  />
+                  <span>Icicle View</span>
+                </label>
+                <button
+                  type="button"
+                  className="nav-button"
+                  onClick={handleResetZoom}
+                >
+                  Reset Zoom
+                </button>
+              </div>
+            </div>
+
+            <div className="flamegraph-legend" aria-label="Flamegraph color legend">
+              <span className="legend-item">
+                <span className="legend-swatch legend-warm" aria-hidden="true" />
+                Python Call Frames
+              </span>
+              <span className="legend-item">
+                <span className="legend-swatch legend-task" aria-hidden="true" />
+                Async Task Boundary
+              </span>
+              <span className="legend-item">
+                <span className="legend-swatch legend-root" aria-hidden="true" />
+                Thread Root / Idle Poll
               </span>
             </div>
 
-            {topStacks.length === 0 ? (
-              <p className="empty-hint">
-                No active stacks remain under the current filter. Uncheck{' '}
-                <strong>Hide Idle Poll</strong> to view idle selector frames.
-              </p>
-            ) : (
-              <ul className="stack-bars" aria-label="Top folded stacks">
-                {topStacks.map((entry, idx) => {
-                  const pct = (entry.count / total) * 100
-                  const barWidth = Math.max(pct, 3)
-                  const color = BAR_PALETTE[idx % BAR_PALETTE.length]
-                  const leaf = entry.frames[entry.frames.length - 1]
-                  const taskOrTid =
-                    entry.frames.find(
-                      (frame) =>
-                        frame.startsWith('<task>:') || frame.startsWith('task:'),
-                    ) ?? entry.frames[0]
+            <div className="flamegraph-stage">
+              <div
+                ref={containerRef}
+                className="flamegraph-chart"
+                aria-label="Interactive CPU and async flamegraph"
+              />
+            </div>
 
+            <div
+              ref={detailsRef}
+              className="flamegraph-details"
+              aria-live="polite"
+            >
+              Hover a frame to inspect sample counts or click any frame to zoom.
+            </div>
+
+            <details className="raw-stacks-details">
+              <summary className="raw-stacks-summary">
+                Top Folded Stacks ({topStacks.length} of {parsed.uniqueStacks})
+              </summary>
+              <ul className="stack-bars" aria-label="Top folded stacks">
+                {topStacks.map((entry) => {
+                  const pct = ((entry.count / total) * 100).toFixed(1)
                   return (
                     <li className="stack-bar-row" key={entry.stack}>
                       <div className="stack-bar-meta">
                         <span className="stack-bar-label" title={entry.stack}>
-                          <code>{taskOrTid}</code> → <strong>{leaf}</strong>
+                          <code>{entry.frames[entry.frames.length - 1]}</code>
                         </span>
                         <span className="stack-bar-count">
-                          {entry.count.toLocaleString()} ({pct.toFixed(1)}%)
+                          {entry.count.toLocaleString()} ({pct}%)
                         </span>
-                      </div>
-                      <div className="stack-bar-track">
-                        <div
-                          className="stack-bar-fill"
-                          style={{ width: `${barWidth}%`, background: color }}
-                        />
                       </div>
                       <div className="stack-path-line" title={entry.stack}>
                         {entry.stack}
@@ -70,7 +251,7 @@ export function FlamegraphPanel({ parsed, parseError }) {
                   )
                 })}
               </ul>
-            )}
+            </details>
           </div>
         )}
       </div>

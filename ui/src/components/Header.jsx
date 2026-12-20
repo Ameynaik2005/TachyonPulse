@@ -41,7 +41,7 @@ export function Header({
       <div className="nav-controls">
         <span className="status-pill">
           <span className="status-dot" aria-hidden="true" />
-          Week 2 · Day 2 Static Profile
+          Week 2 · Day 3 Flamegraph
         </span>
 
         <label className="control-select-wrap">

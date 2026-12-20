@@ -15,31 +15,33 @@ export function ContractPanel({ rawText }) {
       </div>
 
       <div className="panel-body">
-        <ul className="contract-list">
-          <li>
-            <strong>Thread root:</strong> <code>tid:&lt;thread_id&gt;</code> prefix
-            (<code>tid:0</code> when converted from <code>py-spy</code>).
-          </li>
-          <li>
-            <strong>Frame syntax:</strong>{' '}
-            <code>&lt;file&gt;:&lt;func&gt;:&lt;line&gt;</code> ordered
-            outermost → innermost.
-          </li>
-          <li>
-            <strong>Async task boundary:</strong>{' '}
-            <code>&lt;task&gt;:&lt;name&gt;:0</code> (or{' '}
-            <code>task:&lt;name&gt;</code>) for <code>--async-aware</code>.
-          </li>
-          <li>
-            <strong>Spec &amp; converter:</strong>{' '}
-            <code>docs/folded-stack-contract.md</code> &amp;{' '}
-            <code>sampler/converter.py</code>.
-          </li>
-        </ul>
+        <div className="contract-grid">
+          <ul className="contract-list">
+            <li>
+              <strong>Thread root:</strong> <code>tid:&lt;thread_id&gt;</code> prefix
+              (<code>tid:0</code> when converted from <code>py-spy</code>).
+            </li>
+            <li>
+              <strong>Frame syntax:</strong>{' '}
+              <code>&lt;file&gt;:&lt;func&gt;:&lt;line&gt;</code> ordered
+              outermost → innermost.
+            </li>
+            <li>
+              <strong>Async task boundary:</strong>{' '}
+              <code>&lt;task&gt;:&lt;name&gt;:0</code> (or{' '}
+              <code>task:&lt;name&gt;</code>) for <code>--async-aware</code>.
+            </li>
+            <li>
+              <strong>Spec &amp; converter:</strong>{' '}
+              <code>docs/folded-stack-contract.md</code> &amp;{' '}
+              <code>sampler/converter.py</code>.
+            </li>
+          </ul>
 
-        <pre className="contract-sample">
-          <code>{previewLines || 'No folded lines loaded.'}</code>
-        </pre>
+          <pre className="contract-sample">
+            <code>{previewLines || 'No folded lines loaded.'}</code>
+          </pre>
+        </div>
       </div>
     </aside>
   )

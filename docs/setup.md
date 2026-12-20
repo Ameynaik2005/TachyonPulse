@@ -102,7 +102,7 @@ npm run build
 ```
 
 > [!NOTE]
-> `ui/` includes bundled static sample profiles in `ui/src/data/` (`async_target.folded` and `toy_target.folded`), so `npm run dev` runs standalone without a live target. `node_modules/`, `ui/dist/`, and `ui/.vite/` are ignored by `.gitignore`.
+> `ui/` includes bundled static sample profiles in `ui/src/data/` (`async_target.folded` and `toy_target.folded`) rendered interactively via `d3-flame-graph` (frame search, click-to-zoom, reset zoom, icicle view, hover tooltips, and `.folded` file upload), so `npm run dev` runs standalone without a live target. `node_modules/`, `ui/dist/`, and `ui/.vite/` are ignored by `.gitignore`.
 
 ---
 
@@ -124,6 +124,8 @@ It prints its `<PID>` immediately and stays busy for 120 seconds. (Alternatively
 
 ```bash
 sudo "$(which python)" -m sampler.cli --pid <PID> --format folded --output samples.folded
+# With async-aware task reconstruction:
+sudo "$(which python)" -m sampler.cli --pid <PID> --format folded --async-aware --output async_samples.folded
 
 # Or run the underlying samplers directly for reference comparison:
 sudo "$(which python)" -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>
@@ -232,4 +234,4 @@ convert_file("pyspy.folded", "ui/src/data/converted.folded")
 
 ---
 
-*Status: `sampler.cli` validates process IDs (`--validate-only`) and captures collapsed stacks via `sampler/dump.py`; `sampler/converter.py` normalizes raw samples into the frozen v1.0 contract; `ui/` runs standalone with static sample profiles.*
+*Status: `sampler.cli` supports `--validate-only`, `--format folded`, and `--async-aware` via `CombinedCollapsedStackCollector`; `sampler/converter.py` normalizes raw samples into the frozen v1.0 contract; `ui/` renders static and uploaded `.folded` profiles interactively with `d3-flame-graph`.*
