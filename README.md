@@ -256,6 +256,29 @@ ls -lh profile-linux.html
 
 Open the generated HTML file in a browser to inspect the profiling visualization.
 
+### 9. Async-Aware Profiling & Flamegraph Dashboard (Week 2 Demo)
+
+Start the async target application and send traffic (in separate terminals):
+
+```bash
+python -m target_app.main
+python benchmarks/detection_load.py --endpoint /nested-block --duration 15
+```
+
+Capture `--async-aware` folded stacks using the target PID:
+
+```bash
+python -m sampler.cli --pid <PID> --format folded --async-aware --async-mode all --output async_samples.folded
+```
+
+Start the React + `d3-flame-graph` dashboard in `ui/` (includes bundled static sample profiles in `ui/src/data/` so it can also run without a live target, and supports loading `async_samples.folded` via **Load .folded File**):
+
+```bash
+cd ui
+npm install
+npm run dev
+```
+
 ### Linux Process Tracing Permissions
 
 Linux security restrictions may prevent Tachyon from attaching to another process.

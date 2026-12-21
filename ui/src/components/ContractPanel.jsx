@@ -2,14 +2,14 @@ export function ContractPanel({ rawText }) {
   const previewLines = rawText
     .split(/\r?\n/)
     .filter((line) => line.trim() && !line.trim().startsWith('#'))
-    .slice(0, 4)
+    .slice(0, 8)
     .join('\n')
 
   return (
     <aside className="panel" aria-labelledby="contract-panel-title">
       <div className="panel-header">
         <h2 id="contract-panel-title" className="panel-title">
-          Folded-Stack Contract
+          Folded-Stack Contract &amp; Async-Aware CLI Output
         </h2>
         <span className="panel-tag">Frozen v1.0</span>
       </div>
@@ -17,6 +17,12 @@ export function ContractPanel({ rawText }) {
       <div className="panel-body">
         <div className="contract-grid">
           <ul className="contract-list">
+            <li>
+              <strong>CLI command:</strong>{' '}
+              <code>
+                python -m sampler.cli --pid &lt;PID&gt; --format folded --async-aware --output async_samples.folded
+              </code>
+            </li>
             <li>
               <strong>Thread root:</strong> <code>tid:&lt;thread_id&gt;</code> prefix
               (<code>tid:0</code> when converted from <code>py-spy</code>).
