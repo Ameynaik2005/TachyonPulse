@@ -11,7 +11,7 @@ No restart. No code changes. No 50% slowdown.
   <img src="https://img.shields.io/badge/Profiler-Tachyon-black?style=flat-square" />
   <img src="https://img.shields.io/badge/Frontend-React-61DAFB?style=flat-square&logo=react&logoColor=black" />
   <img src="https://img.shields.io/badge/Visualization-D3.js-F9A03C?style=flat-square&logo=d3.js&logoColor=white" />
-  <img src="https://img.shields.io/badge/Status-Week%201%20of%204-orange?style=flat-square" />
+  <img src="https://img.shields.io/badge/Status-Week%202%20of%204-blue?style=flat-square" />
 </p>
 
 ---
@@ -106,9 +106,9 @@ TachyonPulse/
 ├── target_app/     Deliberately broken FastAPI app (async, nested, and chaos routes)
 ├── ui/             React + d3-flame-graph dashboard (with static sample profiles)
 ├── diff_engine/    Snapshot comparison engine
-├── benchmarks/     Load, concurrency, and Locust chaos benchmark scripts
+├── benchmarks/     Load, concurrency, Locust chaos, and overhead audit scripts (`benchmark.py`, `compare.py`)
 ├── tests/          Automated pytest suite (sampler, converter, and target routes)
-└── docs/           Setup guide, format contract, and design notes
+└── docs/           Setup guide, format contract, benchmark notes, and design docs
 ```
 
 `target_app/` is intentionally unhealthy. It contains a memory leak, CPU spikes, and a blocking call hidden inside an async route.
@@ -119,13 +119,13 @@ A profiler is only trustworthy if it can find problems we planted ourselves.
 
 ### Week 1: Foundations
 
-- [ ] CLI that attaches to any running Python PID and captures raw stacks.
-- [ ] Chaotic FastAPI target app with planted bugs.
+- [x] CLI that attaches to any running Python PID and captures raw stacks.
+- [x] Chaotic FastAPI target app with planted bugs.
 
 ### Week 2: Async and Visualizations
 
-- [ ] Async-aware stack reconstruction.
-- [ ] React dashboard rendering static flamegraphs.
+- [x] Async-aware stack reconstruction.
+- [x] React dashboard rendering static flamegraphs.
 - [ ] Overhead audit (under 2%) and 50 ms blocker detection check.
 
 ### Week 3: Comparison and Streaming
@@ -284,6 +284,29 @@ npm install
 npm run dev
 npm run lint && npm run build
 ```
+
+### 10. Chaos Endpoints, Load Testing & Overhead Audit
+
+`target_app/chaos_routes.py` (mounted in `target_app.main` and standalone `target_app.chaos_app`) exposes intentional bottlenecks to measure under load:
+
+- `/leak?mb=1` — adds memory that is never freed (memory leak)
+- `/cpu?seconds=2` — burns CPU for a few seconds
+- `/threads?n=4&seconds=2` — runs CPU work across several threads (GIL demo)
+
+Run the chaos app and Locust load generator in separate terminals:
+
+```bash
+uvicorn target_app.chaos_app:app --port 8000   # or: python -m target_app.main
+locust -f benchmarks/locustfile.py --host http://127.0.0.1:8000 --headless -u 5 -r 1 -t 5m
+```
+
+Run the automated overhead audit (checks that profiler attachment adds **under 2%** throughput degradation):
+
+```bash
+python benchmarks/benchmark.py
+```
+
+`benchmarks/benchmark.py` starts `target_app.main` fresh for each run, alternates baseline and profiled runs (3 rounds each), saves Locust CSVs in `results/`, and writes `results/summary.csv` plus the summary table and **PASS/FAIL** verdict in `results/results.md`. Settings (`APP_CMD`, `PROFILER_CMD`, users, spawn rate, duration, rounds) are at the top of `benchmarks/benchmark.py` (see [docs/benchmark.md](docs/benchmark.md) and `benchmarks/compare.py` for manual comparison runs).
 
 ### Linux Process Tracing Permissions
 

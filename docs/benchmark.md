@@ -4,27 +4,34 @@ Measures how much the profiler slows down the target app under load.
 
 ### Setup
 
-```
-pip install -r requirments.txt
+```bash
+pip install -r requirements.txt
 ```
 
-Edit the top of `benchmark.py`:
+Settings at the top of `benchmarks/benchmark.py`:
 
-- `APP_CMD`: command that starts the target app (FastAPI, port 8000)
-- `PROFILER_CMD`: the profiler attach command (`{pid}` is replaced with the app's PID)
+- `APP_CMD`: command that starts the target app (`target_app.main:app`, port 8000)
+- `PROFILER_CMD`: profiler attach command (`sampler.cli --pid {pid} --format folded --async-aware`)
+- `LOCUSTFILE`: Locust chaos script (`benchmarks/locustfile.py`)
 
 ### Run
 
-```
-python benchmark.py
+```bash
+python benchmarks/benchmark.py
 ```
 
 This runs 3 rounds of baseline (no profiler) and profiled (profiler attached), alternating the order. Each run uses 20 users, spawn rate 5/s, for 60 s.
 
+For manual baseline/profiled comparison runs against `results/baseline_*_stats.csv` and `results/profiled_*_stats.csv`:
+
+```bash
+python benchmarks/compare.py
+```
+
 ### Output
 
-- `results/summary.csv`: every individual run (rps, p50, p99, failures)
-- `results/results.md`: averaged table and PASS/FAIL verdict
+- `results/summary.csv`: every individual run (`rps`, `p50`, `p99`, `failures`)
+- `results/results.md`: averaged table and `PASS`/`FAIL` verdict
 
 ### Results
 

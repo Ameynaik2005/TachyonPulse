@@ -12,7 +12,8 @@ Cross-platform setup and verification guide for **TachyonPulse** on **Windows**,
 4. [Frontend Dashboard (`ui/`)](#frontend-dashboard-ui)
 5. [Profiling & FlameGraphs](#profiling--flamegraphs)
 6. [Raw-to-Folded Sample Converter](#raw-to-folded-sample-converter)
-7. [OS Permissions Reference](#os-permissions-reference)
+7. [Chaos Endpoints & Overhead Audit](#chaos-endpoints--overhead-audit)
+8. [OS Permissions Reference](#os-permissions-reference)
 
 ---
 
@@ -220,6 +221,46 @@ frozen_text = convert_folded_text(raw_text, default_tid=0, strip_idle=True)
 tree = folded_to_flamegraph_tree(frozen_text)
 convert_file("pyspy.folded", "ui/src/data/converted.folded")
 ```
+
+---
+
+## Chaos Endpoints & Overhead Audit
+
+### Chaos Endpoints (`target_app/chaos_routes.py`)
+
+Mounted inside `target_app.main` (and available standalone via `target_app.chaos_app`) to give the profiler measurable memory, CPU, and thread-contention workloads:
+
+| Endpoint | Behaviour |
+| --- | --- |
+| `/leak?mb=1` | Allocates memory that is never freed (memory leak) |
+| `/cpu?seconds=2` | Burns CPU for the requested duration |
+| `/threads?n=4&seconds=2` | Runs CPU work across `n` worker threads (GIL contention demo) |
+
+### Run Target & Locust Load
+
+Terminal 1 (start full target app, or chaos-only app):
+
+```bash
+python -m target_app.main
+# Or chaos endpoints only:
+uvicorn target_app.chaos_app:app --port 8000
+```
+
+Terminal 2 (generate continuous chaos traffic with `benchmarks/locustfile.py`):
+
+```bash
+locust -f benchmarks/locustfile.py --host http://127.0.0.1:8000 --headless -u 5 -r 1 -t 5m
+```
+
+### Overhead Audit (`benchmarks/benchmark.py` & `benchmarks/compare.py`)
+
+Verifies that profiler attachment adds **under 2%** throughput degradation (`THRESHOLD = 2.0`):
+
+```bash
+python benchmarks/benchmark.py
+```
+
+`benchmarks/benchmark.py` restarts `target_app.main` fresh for each run, alternates baseline and profiled runs (default 3 rounds each, 20 users, 5/s spawn rate, 60 s duration), drives load via `benchmarks/locustfile.py`, attaches `sampler.cli --format folded --async-aware`, saves Locust CSVs in `results/`, and writes `results/summary.csv` and `results/results.md` with the **PASS / FAIL** verdict. Settings (`APP_CMD`, `PROFILER_CMD`, `USERS`, `SPAWN_RATE`, `DURATION`, `ROUNDS`) are configured at the top of [benchmarks/benchmark.py](../benchmarks/benchmark.py). See [benchmark.md](benchmark.md) and [benchmarks/compare.py](../benchmarks/compare.py) for manual baseline/profiled comparison runs.
 
 ---
 
