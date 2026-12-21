@@ -102,12 +102,13 @@ Results will be added to `benchmarks/` as we measure them.
 
 ```text
 TachyonPulse/
-├── sampler/        PID attachment engine and async-aware stack walker
-├── target_app/     Deliberately broken FastAPI app used as a test subject
-├── dashboard/      React + d3-flame-graph live UI
+├── sampler/        PID attachment engine, async-aware stack walker, and converter
+├── target_app/     Deliberately broken FastAPI app (async, nested, and chaos routes)
+├── ui/             React + d3-flame-graph dashboard (with static sample profiles)
 ├── diff_engine/    Snapshot comparison engine
-├── benchmarks/     Overhead measurements and results
-└── docs/           Design notes, screenshots, decisions
+├── benchmarks/     Load, concurrency, and Locust chaos benchmark scripts
+├── tests/          Automated pytest suite (sampler, converter, and target routes)
+└── docs/           Setup guide, format contract, and design notes
 ```
 
 `target_app/` is intentionally unhealthy. It contains a memory leak, CPU spikes, and a blocking call hidden inside an async route.
@@ -173,10 +174,10 @@ The following assignments represent the team's Week 1 development plan.
 
 ### Prerequisites
 
-- Ubuntu 24.04 or a compatible Linux environment.
-- Python 3.15.3.
+- Ubuntu 24.04 or a compatible Linux environment (for Windows/macOS instructions, see [docs/setup.md](docs/setup.md)).
+- Python 3.15.x (installed via system package or [pyenv](https://github.com/pyenv/pyenv)).
+- Node.js & npm (for the React + Vite dashboard in `ui/`).
 - Git.
-- Python 3.15.3 installed and managed using [pyenv](https://github.com/pyenv/pyenv).
 
 ### 1. Clone the Repository
 
@@ -209,9 +210,11 @@ Python 3.15.3
 ### 3. Create a Virtual Environment
 
 ```bash
-python -m venv .venv-linux
-source .venv-linux/bin/activate
+python -m venv .venv
+source .venv/bin/activate
 ```
+
+*(See [docs/setup.md](docs/setup.md) for Windows PowerShell/CMD activation and OS-specific steps.)*
 
 ### 4. Install Dependencies
 
@@ -231,10 +234,10 @@ python -m pytest -v
 Open a terminal and run:
 
 ```bash
-python demo_target.py
+python toy_target.py
 ```
 
-The program displays its Process ID (PID). Keep this process running.
+The program prints its Process ID (PID) immediately and stays busy for 120 seconds. Keep this process running.
 
 ### 7. Attach TachyonPulse to the Process
 
@@ -258,14 +261,16 @@ Open the generated HTML file in a browser to inspect the profiling visualization
 
 ### 9. Async-Aware Profiling & Flamegraph Dashboard (Week 2 Demo)
 
-Start the async target application and send traffic (in separate terminals):
+Start the async target application and generate traffic (in separate terminals):
 
 ```bash
 python -m target_app.main
 python benchmarks/detection_load.py --endpoint /nested-block --duration 15
+# Or run Locust chaos traffic against /leak, /cpu, and /threads:
+locust -f benchmarks/locustfile.py --host http://127.0.0.1:8000
 ```
 
-Capture `--async-aware` folded stacks using the target PID:
+Capture `--async-aware` folded stacks using the target PID (or normalize Week 1 raw samples with `python -m sampler.converter`):
 
 ```bash
 python -m sampler.cli --pid <PID> --format folded --async-aware --async-mode all --output async_samples.folded
@@ -277,6 +282,7 @@ Start the React + `d3-flame-graph` dashboard in `ui/` (includes bundled static s
 cd ui
 npm install
 npm run dev
+npm run lint && npm run build
 ```
 
 ### Linux Process Tracing Permissions

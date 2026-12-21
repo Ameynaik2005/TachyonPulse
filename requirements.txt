@@ -1,6 +1,7 @@
 # Testing dependencies
 pytest==9.2.0
 httpx
+locust
 
 # Target application dependencies
 fastapi
