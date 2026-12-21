@@ -12,7 +12,10 @@ from target_app.async_routes import block, json_block
 from target_app.nested_routes import (
     nested_block,
     blocking_service,
-    blocking_worker
+    blocking_worker,
+    nested_io,
+    non_blocking_service,
+    non_blocking_worker
 )
 from threading import Event
 from concurrent.futures import ThreadPoolExecutor
@@ -135,38 +138,37 @@ def get_free_port():
 
         return sock.getsockname()[1]
 
-def start_load(target_server, endpoint):
-    return subprocess.Popen(
-        [
-            sys.executable,
-            "benchmarks/detection_load.py",
-            "--endpoint",
-            endpoint,
-            "--duration",
-            "30",
-            "--workers",
-            "4",
-            "--base-url",
-            target_server["url"]
-        ]
-    )
 
-def capture_profile(pid, output):
+def capture_profile(
+    pid,
+    output,
+    async_aware=False,
+    async_mode="running"
+):
+    command = [
+        sys.executable,
+        "-m",
+        "sampler.cli",
+        "--pid",
+        str(pid),
+        "--format",
+        "folded",
+        "--output",
+        str(output)
+    ]
+
+    if async_aware:
+        command.extend([
+            "--async-aware",
+            "--async-mode",
+            async_mode
+        ])
+
     result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "sampler.cli",
-            "--pid",
-            str(pid),
-            "--format",
-            "folded",
-            "--output",
-            str(output)
-        ],
+        command,
         capture_output=True,
         text=True,
-        timeout=30
+        timeout=60
     )
 
     assert result.returncode == 0, (
@@ -177,6 +179,7 @@ def capture_profile(pid, output):
     assert output.stat().st_size > 0
 
     return output
+
 
 
 
@@ -277,7 +280,14 @@ def test_parse_folded_stacks(tmp_path):
     ) == 0
 
 
-def profile_endpoint(target_server, endpoint, output):
+
+def profile_endpoint(
+    target_server,
+    endpoint,
+    output,
+    async_aware=False,
+    async_mode="running"
+):
     url = target_server["url"] + "/" + endpoint.lstrip("/")
 
     stop_event = Event()
@@ -302,7 +312,9 @@ def profile_endpoint(target_server, endpoint, output):
 
             capture_profile(
                 target_server["pid"],
-                output
+                output,
+                async_aware=async_aware,
+                async_mode=async_mode
             )
 
         finally:
@@ -313,6 +325,7 @@ def profile_endpoint(target_server, endpoint, output):
         print(f"\nCompleted requests: {total}")
 
     return parse_folded_stacks(output)
+
 
 
 def report_detection(samples, matching):
@@ -437,3 +450,66 @@ def load_worker(url, stop_event, ready_event):
         ready_event.set()
 
     return count
+
+
+def test_detect_suspended_chain(target_server, tmp_path):
+
+    samples = profile_endpoint(
+        target_server,
+        "nested-io",
+        tmp_path / "nested_io_async.folded",
+        async_aware=True,
+        async_mode="all"
+    )
+
+    route_line = find_source_line(
+        nested_io,
+        "await non_blocking_service()"
+    )
+
+    service_line = find_source_line(
+        non_blocking_service,
+        "await non_blocking_worker()"
+    )
+
+    worker_line = find_source_line(
+        non_blocking_worker,
+        "await asyncio.sleep(0.2)"
+    )
+
+    route_frame = f"nested_routes.py:nested_io:{route_line}"
+
+    service_frame = (
+        f"nested_routes.py:non_blocking_service:{service_line}"
+    )
+
+    worker_frame = (
+        f"nested_routes.py:non_blocking_worker:{worker_line}"
+    )
+
+    matching = sum(
+        count
+        for frames, count in samples
+        if all(
+            f in frames
+            for f in (
+                route_frame,
+                service_frame,
+                worker_frame
+            )
+        )
+        and frames.index(route_frame)
+        < frames.index(service_frame)
+        < frames.index(worker_frame)
+    )
+
+    print("\nExpected suspended coroutine chain:")
+    print(route_frame)
+    print(service_frame)
+    print(worker_frame)
+
+    report_detection(samples, matching)
+
+    assert matching > 0, (
+        "Expected coroutine chain not found"
+    )
