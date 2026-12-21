@@ -102,7 +102,7 @@ npm run build
 ```
 
 > [!NOTE]
-> `ui/` includes bundled static sample profiles in `ui/src/data/` (`async_target.folded` and `toy_target.folded`) rendered interactively via `d3-flame-graph` (frame search, click-to-zoom, reset zoom, icicle view, hover tooltips, and `.folded` file upload), so `npm run dev` runs standalone without a live target. `node_modules/`, `ui/dist/`, and `ui/.vite/` are ignored by `.gitignore`.
+> `ui/` includes bundled static sample profiles in `ui/src/data/` (`async_target.folded` and `toy_target.folded`) rendered interactively via `d3-flame-graph` (frame search, click-to-zoom, reset zoom, icicle view, hover tooltips, idle-poll filtering, and `.folded` file upload) alongside the `--async-aware` CLI command and folded-stack preview, so `npm run dev` runs standalone without a live target. `node_modules/`, `ui/dist/`, and `ui/.vite/` are ignored by `.gitignore`.
 
 ---
 
@@ -116,7 +116,7 @@ Use `sampler.cli` (backed by `sampler/dump.py` and `profiling.sampling`) or the 
 python toy_target.py
 ```
 
-It prints its `<PID>` immediately and stays busy for 120 seconds. (Alternatively, start `python -m target_app.main` and send traffic to `http://127.0.0.1:8000/block` or `/json-block`.)
+It prints its `<PID>` immediately and stays busy for 120 seconds. (Alternatively, start `python -m target_app.main` and send traffic with `python benchmarks/detection_load.py --endpoint /nested-block --duration 15` or to `/block`, `/json-block`, and `/nested-io`.)
 
 ### Step 2 — Capture `.folded` samples (Terminal 2, `.venv` active)
 
@@ -124,8 +124,8 @@ It prints its `<PID>` immediately and stays busy for 120 seconds. (Alternatively
 
 ```bash
 sudo "$(which python)" -m sampler.cli --pid <PID> --format folded --output samples.folded
-# With async-aware task reconstruction:
-sudo "$(which python)" -m sampler.cli --pid <PID> --format folded --async-aware --output async_samples.folded
+# With async-aware task reconstruction (running or all tasks):
+sudo "$(which python)" -m sampler.cli --pid <PID> --format folded --async-aware --async-mode all --output async_samples.folded
 
 # Or run the underlying samplers directly for reference comparison:
 sudo "$(which python)" -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>
@@ -138,6 +138,7 @@ Run as Administrator if attaching outside your user session (no `sudo` needed):
 
 ```powershell
 python -m sampler.cli --pid <PID> --format folded --output samples.folded
+python -m sampler.cli --pid <PID> --format folded --async-aware --async-mode all --output async_samples.folded
 
 # Or run the underlying samplers directly for reference comparison:
 python -m profiling.sampling attach -a -d 5 --collapsed -o tachyon.folded <PID>
