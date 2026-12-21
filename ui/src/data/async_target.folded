@@ -1,0 +1,8 @@
+# Static sample profile (Frozen v1.0 format) representing target_app under async load
+tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;runners.py:Runner.run:128;base_events.py:BaseEventLoop.run_forever:682;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 1240
+tid:909281;<task>:Task-14 (json_block):0;routing.py:app:73;async_routes.py:json_block:49;__init__.py:loads:346;decoder.py:JSONDecoder.decode:337;decoder.py:JSONDecoder.raw_decode:355 485
+tid:909281;<task>:Task-11 (block):0;routing.py:app:73;async_routes.py:block:39;<native> 310
+tid:909281;<task>:Task-16 (json_block):0;routing.py:app:73;async_routes.py:json_block:49;__init__.py:loads:346;decoder.py:JSONDecoder.decode:337 140
+tid:909281;<task>:Task-9 (slow_io):0;routing.py:app:73;async_routes.py:slow_io:29;tasks.py:sleep:649;futures.py:Future.__await__:287 65
+tid:909281;<task>:Task-12 (health):0;routing.py:app:73;async_routes.py:health:21 18
+tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;runners.py:Runner.run:128;base_events.py:BaseEventLoop.run_forever:682;base_events.py:BaseEventLoop._run_once:2073;events.py:Handle._run:94 12

@@ -1,0 +1,4 @@
+tid:595443;toy_target.py:<module>:27;toy_target.py:busy:18;toy_target.py:slow_leaf:13;toy_target.py:slow_leaf.<locals>.<genexpr>:13 2292
+tid:595443;toy_target.py:<module>:27;toy_target.py:busy:18;toy_target.py:slow_leaf:13 1376
+tid:595443;toy_target.py:<module>:27 3
+tid:595443;toy_target.py:<module>:26;toy_target.py:slow_leaf.<locals>.<genexpr>:13 1
