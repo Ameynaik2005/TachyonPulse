@@ -236,3 +236,17 @@ node_modules/
 ui/dist/
 ui/.vite/
 *.local
+# Local profiling and benchmark outputs
+async-active.txt
+async-cli-profile.txt
+async-profile.txt
+benchmark-profile.txt
+combined-profile.txt
+combined-test.txt
+thread-profile.txt
+*.save
+
+# Week 2 profiling test outputs
+week2-active-profile.txt
+week2-final-profile.txt
+week2-thread-test.txt
