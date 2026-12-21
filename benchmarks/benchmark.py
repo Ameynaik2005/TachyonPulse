@@ -5,12 +5,24 @@ import subprocess
 import sys
 import time
 
-APP_CMD = [sys.executable, "-m", "uvicorn", "app:app", "--port", "8000"]  # change app:app to your target
-PROFILER_CMD = ["tachyon", "attach", "{pid}"]  # TODO: use Amey's real CLI command
+APP_CMD = [sys.executable, "-m", "uvicorn", "target_app.main:app", "--port", "8000"]
+RESULTS_DIR = "results"
+PROFILER_CMD = [
+    sys.executable,
+    "-m",
+    "sampler.cli",
+    "--pid",
+    "{pid}",
+    "--format",
+    "folded",
+    "--async-aware",
+    "--output",
+    os.path.join(RESULTS_DIR, "profiled.folded"),
+]
+LOCUSTFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "locustfile.py")
 HOST = "http://127.0.0.1:8000"
 USERS, SPAWN_RATE, DURATION = "20", "5", "60s"
 ROUNDS = 3  # each mode runs this many times, alternating
-RESULTS_DIR = "results"
 THRESHOLD = 2.0  # max allowed throughput drop, in percent
 
 
@@ -25,7 +37,7 @@ def run(label, profiled, round_no):
             time.sleep(2)
         # check=False: chaos endpoints fail on purpose, Locust exits 1 then
         subprocess.run([
-            sys.executable, "-m", "locust", "-f", "locustfile.py",
+            sys.executable, "-m", "locust", "-f", LOCUSTFILE,
             "--headless", "-u", USERS, "-r", SPAWN_RATE, "-t", DURATION,
             "--host", HOST, "--csv", prefix,
         ], check=False)
