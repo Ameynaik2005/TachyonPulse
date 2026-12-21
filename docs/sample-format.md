@@ -48,6 +48,8 @@ During format verification we also sampled the same `toy_target.py` process with
 
 Both formats are compatible with Brendan Gregg's `flamegraph.pl` for generating SVG flamegraphs.
 
+> **Week 2 Frozen Contract:** For the agreed CLI-to-UI specification (including `--async-aware` task boundary tokens, converter normalization, and `d3-flame-graph` JSON schema), see [folded-stack-contract.md](file:///home/shrriyash/Knowledge%20Development/Internship/TachyonPulse/docs/folded-stack-contract.md).
+
 ## Notes for Downstream Components (Week 3 Diff Engine)
 
 - **Strip `tid:` before comparing snapshots:** Because `tid:<id>` changes on every process restart, `diff_engine/` must strip or normalize the leading `tid:<id>;` token when diffing two `.folded` files from different runs.

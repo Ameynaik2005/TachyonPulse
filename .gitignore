@@ -228,8 +228,14 @@ profile.html
 .venv-linux/
 profile-linux.html
 *.folded
+!ui/src/data/*.folded
 fastapi-profile.html
 
+# Node / Vite UI
+node_modules/
+ui/dist/
+ui/.vite/
+*.local
 # Local profiling and benchmark outputs
 async-active.txt
 async-cli-profile.txt
