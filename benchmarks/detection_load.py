@@ -8,13 +8,13 @@ from concurrent.futures import ThreadPoolExecutor
 BASE_URL = "http://127.0.0.1:8000"
 
 
-def send_requests(endpoint, duration):
+def send_requests(base_url, endpoint, duration):
     deadline = time.monotonic() + duration
     count = 0
 
     while time.monotonic() < deadline:
         with urllib.request.urlopen(
-            BASE_URL + endpoint,
+            base_url + endpoint,
             timeout=10
         ) as response:
             response.read()
@@ -24,12 +24,23 @@ def send_requests(endpoint, duration):
     return count
 
 
-def generate_load(endpoint, duration=30, workers=4):
+def generate_load(
+    endpoint,
+    duration=30,
+    workers=4,
+    base_url=BASE_URL
+):
     endpoint = "/" + endpoint.lstrip("/")
-    with ThreadPoolExecutor(max_workers=workers) as executor:
+    base_url = base_url.rstrip("/")
+
+    with ThreadPoolExecutor(
+        max_workers=workers
+    ) as executor:
+
         futures = [
             executor.submit(
                 send_requests,
+                base_url,
                 endpoint,
                 duration
             )
@@ -62,10 +73,16 @@ if __name__ == "__main__":
         default=4
     )
 
+    parser.add_argument(
+        "--base-url",
+        default=BASE_URL
+    )
+
     args = parser.parse_args()
 
     generate_load(
         args.endpoint,
         args.duration,
-        args.workers
+        args.workers,
+        args.base_url
     )
