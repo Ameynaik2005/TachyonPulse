@@ -1,3 +1,4 @@
+
 """Process attachment interface for TachyonPulse."""
 
 import subprocess
@@ -15,6 +16,7 @@ def attach_to_process(
     output_format: str = "html",
     async_aware: bool = False,
     async_mode: str = "running",
+    duration: int = 10,
 ) -> None:
     """Attach Tachyon and generate profiling output."""
 
@@ -26,6 +28,9 @@ def attach_to_process(
 
     if async_mode not in ("running", "all"):
         raise ValueError("Async mode must be 'running' or 'all'.")
+
+    if duration <= 0:
+        raise ValueError("Duration must be greater than zero.")
 
     # Use the combined profiler for async-aware folded output.
     if async_aware and output_format == "folded":
@@ -43,7 +48,7 @@ def attach_to_process(
             sample_interval_usec=sample_interval,
         )
 
-        profiler.sample(collector, duration_sec=10)
+        profiler.sample(collector, duration_sec=duration)
         collector.export(output)
         return
 
@@ -71,7 +76,7 @@ def attach_to_process(
 
     command.extend([
         "-d",
-        "10",
+        str(duration),
         "-o",
         str(output),
         str(pid),
@@ -96,3 +101,4 @@ def dump_to_file(
         rate_hz=rate_hz,
         all_threads=all_threads,
     )
+

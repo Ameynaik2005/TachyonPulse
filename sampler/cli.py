@@ -1,3 +1,4 @@
+
 """Command-line interface for TachyonPulse."""
 
 import argparse
@@ -50,6 +51,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
+        "--duration",
+        type=int,
+        default=10,
+        help="Profiling duration in seconds (default: 10).",
+    )
+
+    parser.add_argument(
         "--validate-only",
         action="store_true",
         help="Validate the PID without attaching.",
@@ -64,6 +72,9 @@ def main() -> int:
 
     if args.async_mode != "running" and not args.async_aware:
         parser.error("--async-mode requires --async-aware.")
+
+    if args.duration <= 0:
+        parser.error("--duration must be greater than zero.")
 
     try:
         validate_pid(args.pid)
@@ -106,9 +117,14 @@ def main() -> int:
                 output_format=args.format,
                 async_aware=args.async_aware,
                 async_mode=args.async_mode,
+                duration=args.duration,
             )
         else:
-            dump_to_file(args.pid, output)
+            dump_to_file(
+                args.pid,
+                output,
+                duration=args.duration,
+            )
 
     except PermissionError:
         print(
@@ -138,3 +154,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
