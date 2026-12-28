@@ -1,6 +1,14 @@
 import { useRef } from 'react'
 
+const VIEW_TABS = [
+  { id: 'static', label: 'Static Profile' },
+  { id: 'live', label: 'Live Flamegraph' },
+  { id: 'diff', label: 'Diff Flamegraph' },
+]
+
 export function Header({
+  activeView,
+  onSelectView,
   profiles,
   selectedProfileId,
   onSelectProfile,
@@ -38,53 +46,72 @@ export function Header({
         </div>
       </div>
 
+      <nav className="view-tabs" aria-label="Dashboard views">
+        {VIEW_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`view-tab ${activeView === tab.id ? 'view-tab-active' : ''}`}
+            onClick={() => onSelectView(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+
       <div className="nav-controls">
         <span className="status-pill">
           <span className="status-dot" aria-hidden="true" />
-          Week 2 · Async + UI Ready
+          Week 3 · Live &amp; Diff Scaffold
         </span>
 
-        <label className="control-select-wrap">
-          <span className="sr-only">Select sample profile</span>
-          <select
-            className="nav-select"
-            value={selectedProfileId}
-            onChange={(event) => onSelectProfile(event.target.value)}
-          >
-            {profiles.map((profile) => (
-              <option key={profile.id} value={profile.id}>
-                {profile.label}
-              </option>
-            ))}
-            {customFileName ? (
-              <option value="custom">Uploaded: {customFileName}</option>
-            ) : null}
-          </select>
-        </label>
+        {activeView === 'static' ? (
+          <>
+            <label className="control-select-wrap">
+              <span className="sr-only">Select sample profile</span>
+              <select
+                className="nav-select"
+                value={selectedProfileId}
+                onChange={(event) => onSelectProfile(event.target.value)}
+              >
+                {profiles.map((profile) => (
+                  <option key={profile.id} value={profile.id}>
+                    {profile.label}
+                  </option>
+                ))}
+                {customFileName ? (
+                  <option value="custom">Uploaded: {customFileName}</option>
+                ) : null}
+              </select>
+            </label>
 
-        <label className="toggle-pill">
-          <input
-            type="checkbox"
-            checked={hideIdle}
-            onChange={(event) => onToggleHideIdle(event.target.checked)}
-          />
-          <span>Hide Idle Poll</span>
-        </label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".folded,.txt"
+              className="sr-only"
+              onChange={handleFileChange}
+            />
+            <button
+              type="button"
+              className="nav-button"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Load .folded File
+            </button>
+          </>
+        ) : null}
 
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".folded,.txt"
-          className="sr-only"
-          onChange={handleFileChange}
-        />
-        <button
-          type="button"
-          className="nav-button"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          Load .folded File
-        </button>
+        {activeView !== 'diff' ? (
+          <label className="toggle-pill">
+            <input
+              type="checkbox"
+              checked={hideIdle}
+              onChange={(event) => onToggleHideIdle(event.target.checked)}
+            />
+            <span>Hide Idle Poll</span>
+          </label>
+        ) : null}
       </div>
     </header>
   )

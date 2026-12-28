@@ -103,7 +103,10 @@ npm run build
 ```
 
 > [!NOTE]
-> `ui/` includes bundled static sample profiles in `ui/src/data/` (`async_target.folded` and `toy_target.folded`) rendered interactively via `d3-flame-graph` (frame search, click-to-zoom, reset zoom, icicle view, hover tooltips, idle-poll filtering, and `.folded` file upload) alongside the `--async-aware` CLI command and folded-stack preview, so `npm run dev` runs standalone without a live target. `node_modules/`, `ui/dist/`, and `ui/.vite/` are ignored by `.gitignore`.
+> `ui/` includes three dashboard views (**Static Profile**, **Live Flamegraph**, and **Diff Flamegraph**):
+> - **Static Profile** renders bundled static profiles in `ui/src/data/` (`async_target.folded` and `toy_target.folded`) and uploaded `.folded` files interactively via `d3-flame-graph` (frame search, click-to-zoom, reset zoom, icicle view, hover tooltips, idle-poll filtering, and `--async-aware` CLI preview).
+> - **Live Flamegraph** and **Diff Flamegraph** are scaffolded with local mock data in `ui/src/data/mocks/` (`ws_stream_messages.json` and `sample_diff.json`) so `npm run dev` runs standalone without a live target or backend services.
+> - `node_modules/`, `ui/dist/`, and `ui/.vite/` are ignored by `.gitignore`.
 
 ---
 
@@ -276,4 +279,4 @@ python benchmarks/benchmark.py
 
 ---
 
-*Status: `sampler.cli` supports `--validate-only`, `--format folded`, and `--async-aware` via `CombinedCollapsedStackCollector`; `sampler/converter.py` normalizes raw samples into the frozen v1.0 contract; `ui/` renders static and uploaded `.folded` profiles interactively with `d3-flame-graph`.*
+*Status: `sampler.cli` supports `--validate-only`, `--format folded`, and `--async-aware` via `CombinedCollapsedStackCollector`; `sampler/converter.py` normalizes raw samples into the frozen v1.0 contract; `ui/` renders static/uploaded `.folded` profiles with `d3-flame-graph` and includes Live & Diff Flamegraph scaffolds backed by `ui/src/data/mocks/`.*

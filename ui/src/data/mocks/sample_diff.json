@@ -1,0 +1,135 @@
+{
+  "format": "tachyonpulse.diff.v1",
+  "baseline_label": "commit-a (baseline)",
+  "current_label": "commit-b (target_app regression)",
+  "generated_at": "2026-12-28T14:35:00Z",
+  "summary": {
+    "baseline_total": 1200,
+    "current_total": 1650,
+    "delta_total": 450,
+    "pct_change": 37.5,
+    "top_regression": "async_routes.py:json_block:49 (+380)",
+    "top_improvement": "async_routes.py:slow_io:29 (-120)"
+  },
+  "tree": {
+    "name": "root",
+    "value": 1650,
+    "baseline_value": 1200,
+    "current_value": 1650,
+    "delta": 450,
+    "children": [
+      {
+        "name": "tid:909281",
+        "value": 1650,
+        "baseline_value": 1200,
+        "current_value": 1650,
+        "delta": 450,
+        "children": [
+          {
+            "name": "routing.py:app:73",
+            "value": 1050,
+            "baseline_value": 600,
+            "current_value": 1050,
+            "delta": 450,
+            "children": [
+              {
+                "name": "async_routes.py:json_block:49",
+                "value": 680,
+                "baseline_value": 300,
+                "current_value": 680,
+                "delta": 380,
+                "children": [
+                  {
+                    "name": "__init__.py:loads:346",
+                    "value": 680,
+                    "baseline_value": 300,
+                    "current_value": 680,
+                    "delta": 380,
+                    "children": [
+                      {
+                        "name": "decoder.py:JSONDecoder.raw_decode:355",
+                        "value": 680,
+                        "baseline_value": 300,
+                        "current_value": 680,
+                        "delta": 380,
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "nested_routes.py:nested_block:33",
+                "value": 190,
+                "baseline_value": 0,
+                "current_value": 190,
+                "delta": 190,
+                "children": [
+                  {
+                    "name": "nested_routes.py:blocking_service:28",
+                    "value": 190,
+                    "baseline_value": 0,
+                    "current_value": 190,
+                    "delta": 190,
+                    "children": [
+                      {
+                        "name": "nested_routes.py:blocking_worker:24",
+                        "value": 190,
+                        "baseline_value": 0,
+                        "current_value": 190,
+                        "delta": 190,
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "async_routes.py:slow_io:29",
+                "value": 140,
+                "baseline_value": 260,
+                "current_value": 140,
+                "delta": -120,
+                "children": [
+                  {
+                    "name": "tasks.py:sleep:649",
+                    "value": 140,
+                    "baseline_value": 260,
+                    "current_value": 140,
+                    "delta": -120,
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "name": "async_routes.py:health:21",
+                "value": 40,
+                "baseline_value": 40,
+                "current_value": 40,
+                "delta": 0,
+                "children": []
+              }
+            ]
+          },
+          {
+            "name": "main.py:run:666",
+            "value": 600,
+            "baseline_value": 600,
+            "current_value": 600,
+            "delta": 0,
+            "children": [
+              {
+                "name": "selectors.py:EpollSelector.select:452",
+                "value": 600,
+                "baseline_value": 600,
+                "current_value": 600,
+                "delta": 0,
+                "children": []
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

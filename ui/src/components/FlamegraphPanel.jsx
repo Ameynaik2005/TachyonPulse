@@ -23,7 +23,22 @@ function tachyonColorMapper(node, originalColor) {
   return originalColor
 }
 
-export function FlamegraphPanel({ parsed, parseError }) {
+const DEFAULT_LEGEND = [
+  { label: 'Python Call Frames', swatchClass: 'legend-warm' },
+  { label: 'Async Task Boundary', swatchClass: 'legend-task' },
+  { label: 'Thread Root / Idle Poll', swatchClass: 'legend-root' },
+]
+
+export function FlamegraphPanel({
+  parsed,
+  parseError = null,
+  title = 'Flamegraph Canvas',
+  tag = 'd3-flame-graph v5',
+  colorMapper = tachyonColorMapper,
+  tooltipFormatter = null,
+  legendItems = DEFAULT_LEGEND,
+  showRawStacks = true,
+}) {
   const containerRef = useRef(null)
   const detailsRef = useRef(null)
   const chartRef = useRef(null)
@@ -68,10 +83,13 @@ export function FlamegraphPanel({ parsed, parseError }) {
       return undefined
     }
 
+    const total = parsed.totalSamples || 1
     const tip = flamegraphTooltip
       .defaultFlamegraphTooltip()
       .text((d) => {
-        const total = parsed.totalSamples || 1
+        if (tooltipFormatter) {
+          return tooltipFormatter(d, total)
+        }
         const pct = ((d.value / total) * 100).toFixed(1)
         return `${getNodeName(d)} (${d.value.toLocaleString()} samples, ${pct}%)`
       })
@@ -84,7 +102,7 @@ export function FlamegraphPanel({ parsed, parseError }) {
       .sort(true)
       .inverted(isInverted)
       .tooltip(tip)
-      .setColorMapper(tachyonColorMapper)
+      .setColorMapper(colorMapper)
 
     if (detailsRef.current) {
       chart.setDetailsElement(detailsRef.current)
@@ -102,7 +120,15 @@ export function FlamegraphPanel({ parsed, parseError }) {
       chart.destroy()
       chartRef.current = null
     }
-  }, [parsed.tree, parsed.totalSamples, parseError, containerWidth, isInverted])
+  }, [
+    parsed.tree,
+    parsed.totalSamples,
+    parseError,
+    containerWidth,
+    isInverted,
+    colorMapper,
+    tooltipFormatter,
+  ])
 
   const handleSearchChange = (event) => {
     const value = event.target.value
@@ -129,16 +155,17 @@ export function FlamegraphPanel({ parsed, parseError }) {
     chartRef.current?.clear()
   }
 
-  const topStacks = parsed.stacks.slice(0, 6)
+  const stacks = parsed.stacks ?? []
+  const topStacks = stacks.slice(0, 6)
   const total = parsed.totalSamples || 1
 
   return (
     <section className="panel" aria-labelledby="flamegraph-panel-title">
       <div className="panel-header">
         <h2 id="flamegraph-panel-title" className="panel-title">
-          Flamegraph Canvas
+          {title}
         </h2>
-        <span className="panel-tag">d3-flame-graph v5</span>
+        <span className="panel-tag">{tag}</span>
       </div>
 
       <div className="panel-body">
@@ -197,18 +224,16 @@ export function FlamegraphPanel({ parsed, parseError }) {
             </div>
 
             <div className="flamegraph-legend" aria-label="Flamegraph color legend">
-              <span className="legend-item">
-                <span className="legend-swatch legend-warm" aria-hidden="true" />
-                Python Call Frames
-              </span>
-              <span className="legend-item">
-                <span className="legend-swatch legend-task" aria-hidden="true" />
-                Async Task Boundary
-              </span>
-              <span className="legend-item">
-                <span className="legend-swatch legend-root" aria-hidden="true" />
-                Thread Root / Idle Poll
-              </span>
+              {legendItems.map((item) => (
+                <span className="legend-item" key={item.label}>
+                  <span
+                    className={`legend-swatch ${item.swatchClass ?? ''}`}
+                    style={item.color ? { background: item.color } : undefined}
+                    aria-hidden="true"
+                  />
+                  {item.label}
+                </span>
+              ))}
             </div>
 
             <div className="flamegraph-stage">
@@ -223,35 +248,35 @@ export function FlamegraphPanel({ parsed, parseError }) {
               ref={detailsRef}
               className="flamegraph-details"
               aria-live="polite"
-            >
-              Hover a frame to inspect sample counts or click any frame to zoom.
-            </div>
+            />
 
-            <details className="raw-stacks-details">
-              <summary className="raw-stacks-summary">
-                Top Folded Stacks ({topStacks.length} of {parsed.uniqueStacks})
-              </summary>
-              <ul className="stack-bars" aria-label="Top folded stacks">
-                {topStacks.map((entry) => {
-                  const pct = ((entry.count / total) * 100).toFixed(1)
-                  return (
-                    <li className="stack-bar-row" key={entry.stack}>
-                      <div className="stack-bar-meta">
-                        <span className="stack-bar-label" title={entry.stack}>
-                          <code>{entry.frames[entry.frames.length - 1]}</code>
-                        </span>
-                        <span className="stack-bar-count">
-                          {entry.count.toLocaleString()} ({pct}%)
-                        </span>
-                      </div>
-                      <div className="stack-path-line" title={entry.stack}>
-                        {entry.stack}
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-            </details>
+            {showRawStacks && stacks.length > 0 ? (
+              <details className="raw-stacks-details">
+                <summary className="raw-stacks-summary">
+                  Top Folded Stacks ({topStacks.length} of {parsed.uniqueStacks})
+                </summary>
+                <ul className="stack-bars" aria-label="Top folded stacks">
+                  {topStacks.map((entry) => {
+                    const pct = ((entry.count / total) * 100).toFixed(1)
+                    return (
+                      <li className="stack-bar-row" key={entry.stack}>
+                        <div className="stack-bar-meta">
+                          <span className="stack-bar-label" title={entry.stack}>
+                            <code>{entry.frames[entry.frames.length - 1]}</code>
+                          </span>
+                          <span className="stack-bar-count">
+                            {entry.count.toLocaleString()} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="stack-path-line" title={entry.stack}>
+                          {entry.stack}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </details>
+            ) : null}
           </div>
         )}
       </div>

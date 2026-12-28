@@ -1,0 +1,88 @@
+{
+  "protocol": "tachyonpulse.ws.v1",
+  "interval_ms": 2000,
+  "target": {
+    "pid": 909281,
+    "app": "target_app.main",
+    "async_mode": "all"
+  },
+  "messages": [
+    {
+      "sequence": 1,
+      "type": "sample_window",
+      "timestamp": "2026-12-28T14:30:00Z",
+      "window_sec": 2.0,
+      "pid": 909281,
+      "total_samples": 1850,
+      "blockers": [],
+      "folded": "tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 1620\ntid:909281;<task>:Task-4 (health):0;routing.py:app:73;async_routes.py:health:21 45\ntid:909281;<task>:Task-5 (slow_io):0;routing.py:app:73;async_routes.py:slow_io:29;tasks.py:sleep:649 185"
+    },
+    {
+      "sequence": 2,
+      "type": "sample_window",
+      "timestamp": "2026-12-28T14:30:02Z",
+      "window_sec": 2.0,
+      "pid": 909281,
+      "total_samples": 1920,
+      "blockers": [
+        {
+          "route": "/block",
+          "frame": "async_routes.py:block:39",
+          "duration_ms": 50.4,
+          "threshold_ms": 20
+        }
+      ],
+      "folded": "tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 1180\ntid:909281;<task>:Task-11 (block):0;routing.py:app:73;async_routes.py:block:39;<native> 580\ntid:909281;<task>:Task-12 (slow_io):0;routing.py:app:73;async_routes.py:slow_io:29;tasks.py:sleep:649 130\ntid:909281;<task>:Task-13 (health):0;routing.py:app:73;async_routes.py:health:21 30"
+    },
+    {
+      "sequence": 3,
+      "type": "sample_window",
+      "timestamp": "2026-12-28T14:30:04Z",
+      "window_sec": 2.0,
+      "pid": 909281,
+      "total_samples": 1990,
+      "blockers": [
+        {
+          "route": "/json-block",
+          "frame": "async_routes.py:json_block:49",
+          "duration_ms": 78.2,
+          "threshold_ms": 20
+        },
+        {
+          "route": "/nested-block",
+          "frame": "nested_routes.py:blocking_worker:24",
+          "duration_ms": 50.1,
+          "threshold_ms": 20
+        }
+      ],
+      "folded": "tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 640\ntid:909281;<task>:Task-18 (json_block):0;routing.py:app:73;async_routes.py:json_block:49;__init__.py:loads:346;decoder.py:JSONDecoder.raw_decode:355 790\ntid:909281;<task>:Task-19 (nested_block):0;routing.py:app:73;nested_routes.py:nested_block:33;nested_routes.py:blocking_service:28;nested_routes.py:blocking_worker:24;<native> 440\ntid:909281;<task>:Task-20 (nested_io):0;routing.py:app:73;nested_routes.py:nested_io:19;nested_routes.py:non_blocking_service:14;nested_routes.py:non_blocking_worker:10;tasks.py:sleep:649 120"
+    },
+    {
+      "sequence": 4,
+      "type": "sample_window",
+      "timestamp": "2026-12-28T14:30:06Z",
+      "window_sec": 2.0,
+      "pid": 909281,
+      "total_samples": 1960,
+      "blockers": [
+        {
+          "route": "/json-block",
+          "frame": "async_routes.py:json_block:49",
+          "duration_ms": 74.9,
+          "threshold_ms": 20
+        }
+      ],
+      "folded": "tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 920\ntid:909281;<task>:Task-24 (json_block):0;routing.py:app:73;async_routes.py:json_block:49;__init__.py:loads:346;decoder.py:JSONDecoder.raw_decode:355 620\ntid:909281;<task>:Task-25 (nested_io):0;routing.py:app:73;nested_routes.py:nested_io:19;nested_routes.py:non_blocking_service:14;nested_routes.py:non_blocking_worker:10;tasks.py:sleep:649 270\ntid:909281;<task>:Task-26 (block):0;routing.py:app:73;async_routes.py:block:39;<native> 150"
+    },
+    {
+      "sequence": 5,
+      "type": "sample_window",
+      "timestamp": "2026-12-28T14:30:08Z",
+      "window_sec": 2.0,
+      "pid": 909281,
+      "total_samples": 1880,
+      "blockers": [],
+      "folded": "tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 1520\ntid:909281;<task>:Task-31 (nested_io):0;routing.py:app:73;nested_routes.py:nested_io:19;nested_routes.py:non_blocking_service:14;nested_routes.py:non_blocking_worker:10;tasks.py:sleep:649 310\ntid:909281;<task>:Task-32 (health):0;routing.py:app:73;async_routes.py:health:21 50"
+    }
+  ]
+}
