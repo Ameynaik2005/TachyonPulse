@@ -265,7 +265,7 @@ Start the async target application and generate traffic (in separate terminals):
 
 ```bash
 python -m target_app.main
-python benchmarks/detection_load.py --endpoint /nested-block --duration 15
+python benchmarks/detection_load.py --endpoint nested-block --duration 15
 # Or run Locust chaos traffic against /leak, /cpu, and /threads:
 locust -f benchmarks/locustfile.py --host http://127.0.0.1:8000
 ```

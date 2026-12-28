@@ -117,7 +117,7 @@ Use `sampler.cli` (backed by `sampler/dump.py` and `profiling.sampling`) or the 
 python toy_target.py
 ```
 
-It prints its `<PID>` immediately and stays busy for 120 seconds. (Alternatively, start `python -m target_app.main`—which mounts `async_routes`, `nested_routes`, and `chaos_routes`—and send traffic with `python benchmarks/detection_load.py --endpoint /nested-block --duration 15` or `locust -f benchmarks/locustfile.py --host http://127.0.0.1:8000`.)
+It prints its `<PID>` immediately and stays busy for 120 seconds. (Alternatively, start `python -m target_app.main`—which mounts `async_routes`, `nested_routes`, and `chaos_routes`—and send traffic with `python benchmarks/detection_load.py --endpoint nested-block --duration 15` or `locust -f benchmarks/locustfile.py --host http://127.0.0.1:8000`.)
 
 ### Step 2 — Capture `.folded` samples (Terminal 2, `.venv` active)
 
