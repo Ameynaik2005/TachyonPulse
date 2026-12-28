@@ -15,3 +15,6 @@ class ChaosUser(HttpUser):
     @task(2)
     def threaded_work(self):
         self.client.get("/threads?n=4&seconds=1")
+        @task(5)
+    def checkout(self):
+        self.client.get("/checkout")
