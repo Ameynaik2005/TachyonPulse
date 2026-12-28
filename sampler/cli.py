@@ -1,4 +1,3 @@
-
 """Command-line interface for TachyonPulse."""
 
 import argparse
@@ -7,7 +6,42 @@ import sys
 from pathlib import Path
 
 from sampler.attach import attach_to_process, dump_to_file
+from sampler.diff import compare_snapshots, print_diff_table, save_diff_json
 from sampler.pid_utils import validate_pid
+
+
+def run_diff(args):
+    """Compare two folded snapshots and export JSON."""
+    try:
+        results = compare_snapshots(args.baseline, args.current)
+
+        print_diff_table(results)
+
+        output = save_diff_json(results, args.output)
+        print(f"\nDifferential report saved to: {output}")
+        return 0
+
+    except (ValueError, OSError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+
+def build_diff_parser():
+    parser = argparse.ArgumentParser(
+        prog="tachyonpulse diff",
+        description="Compare baseline and candidate folded snapshots.",
+    )
+
+    parser.add_argument("baseline", type=Path, help="Baseline .folded file.")
+    parser.add_argument("current", type=Path, help="Candidate .folded file.")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("diff.json"),
+        help="JSON report path (default: diff.json).",
+    )
+
+    return parser
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -67,6 +101,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "diff":
+        parser = build_diff_parser()
+        args = parser.parse_args(sys.argv[2:])
+        return run_diff(args)
+
     parser = build_parser()
     args = parser.parse_args()
 
@@ -154,4 +193,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
