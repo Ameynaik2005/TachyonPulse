@@ -18,3 +18,4 @@ Pygments==2.21.0
 
 # Streaming dependencies
 websockets
+pydantic>=2,<3

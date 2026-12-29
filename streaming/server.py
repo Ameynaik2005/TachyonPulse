@@ -6,6 +6,8 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
 from streaming.sampling import collect_snapshot
 
+from streaming.protocol import ProfilingSnapshot
+
 app = FastAPI(title="TachyonPulse Streaming Server")
 
 STREAM_INTERVAL = 2.0
@@ -37,9 +39,14 @@ async def stream(websocket: WebSocket):
 
             seq += 1
 
-            snapshot["seq"] = seq
+            message = ProfilingSnapshot(
+                seq=seq,
+                **snapshot
+            )
 
-            await websocket.send_json(snapshot)
+            await websocket.send_json(
+                message.model_dump(mode="json")
+            )
 
     except WebSocketDisconnect:
         logger.info("Client disconnected")
