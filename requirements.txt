@@ -1,6 +1,6 @@
 # Testing dependencies
 pytest==9.2.0
-httpx
+httpx2
 locust
 
 # Target application dependencies
