@@ -38,11 +38,21 @@
 
 ## Current behaviour
 
-Each connection currently maintains its own sequence
-counter and sampling loop.
+- A single producer collects profiling snapshots
+  for all connected clients.
+- Sequence numbers are shared across clients.
+- Each client has a bounded latest-snapshot queue.
+- Slow clients may observe sequence number gaps.
+- Sampling pauses when no clients are connected.
+- Run the server with one Uvicorn worker.
 
-Shared sampling and broadcasting will be introduced
-in the next development phase.
+## Failure and recovery
 
-The actual update interval may vary due to profiling
-and processing overhead.
+- Temporary sampling failures receive up to two retries.
+- Retry delays follow exponential backoff.
+- Terminal failures close WebSockets with code 1011.
+- Healthy clients can disconnect and reconnect.
+- A terminal producer failure requires a server restart.
+- A restarted target requires updating the target PID.
+- Shutdown waits for the current sampling operation
+  to complete under normal sampling conditions.

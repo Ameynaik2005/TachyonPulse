@@ -155,3 +155,28 @@ def test_multiple_websocket_clients(monkeypatch):
         finally:
             first_ready.set()
             next_ready.set()
+
+def test_websocket_reconnection(client):
+
+    test_client, disconnected = client
+
+    with test_client.websocket_connect("/ws") as ws1:
+
+        try:
+            first = ws1.receive_json()
+
+        finally:
+            ws1.close()
+            disconnected.get(timeout=5)
+
+    with test_client.websocket_connect("/ws") as ws2:
+
+        try:
+            second = ws2.receive_json()
+
+            assert second["seq"] > first["seq"]
+            assert second["samples"] == 2000
+
+        finally:
+            ws2.close()
+            disconnected.get(timeout=5)

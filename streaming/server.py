@@ -12,40 +12,87 @@ from streaming.protocol import ProfilingSnapshot
 
 
 STREAM_INTERVAL = 2.0
+MAX_RETRIES = 2
+RETRY_DELAY = 1.0
 
 logger = logging.getLogger(__name__)
 
+async def collect_window(pid):
+
+    worker = asyncio.create_task(
+        asyncio.to_thread(
+            collect_snapshot,
+            pid,
+            STREAM_INTERVAL
+        )
+    )
+
+    try:
+        return await asyncio.shield(worker)
+
+    except asyncio.CancelledError:
+
+        with suppress(Exception):
+            await worker
+
+        raise
 
 async def producer(hub):
 
     seq = 0
+    retries = 0
 
     try:
+        pid = int(os.getenv("TACHYON_TARGET_PID", "0"))
+
+        if pid <= 0:
+            raise ValueError("Invalid target PID")
+
         while True:
 
             await hub.has_clients.wait()
 
-            pid = int(os.getenv("TACHYON_TARGET_PID", "0"))
+            try:
+                snapshot = await collect_window(pid)
 
-            snapshot = await asyncio.to_thread(
-                collect_snapshot,
-                pid,
-                STREAM_INTERVAL
+            except (ProcessLookupError, PermissionError, ValueError):
+                raise
+
+            except (RuntimeError, OSError):
+
+                if retries >= MAX_RETRIES:
+                    raise
+
+                delay = RETRY_DELAY * (2 ** retries)
+
+                retries += 1
+
+                logger.warning(
+                    "Sampling failed. Retry %s/%s in %.1fs",
+                    retries,
+                    MAX_RETRIES,
+                    delay
+                )
+
+                await asyncio.sleep(delay)
+
+                continue
+
+            message = ProfilingSnapshot(
+                seq=seq + 1,
+                **snapshot
             )
 
             seq += 1
 
-            message = ProfilingSnapshot(
-                seq=seq,
-                **snapshot
-            )
+            retries = 0
 
             hub.broadcast(
                 message.model_dump(mode="json")
             )
 
-    except (ValueError, OSError, RuntimeError):
-        logger.exception("Profiling failed")
+    except Exception:
+        logger.exception("Streaming producer stopped")
         hub.fail()
 
 
@@ -139,14 +186,15 @@ async def stream(websocket: WebSocket):
         logger.info("Client disconnected")
 
     finally:
+
         for task in tasks:
             task.cancel()
 
-    try:
-        await asyncio.gather(
-            *tasks,
-            return_exceptions=True
-        )
+        try:
+            await asyncio.gather(
+                *tasks,
+                return_exceptions=True
+            )
 
-    finally:
-        hub.unsubscribe(queue)
+        finally:
+            hub.unsubscribe(queue)
