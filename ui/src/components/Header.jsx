@@ -62,7 +62,7 @@ export function Header({
       <div className="nav-controls">
         <span className="status-pill">
           <span className="status-dot" aria-hidden="true" />
-          Week 3 · Day 2 Live &amp; Diff
+          Week 3 · Day 3 Diff View
         </span>
 
         {activeView === 'static' ? (

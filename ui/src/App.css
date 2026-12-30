@@ -613,6 +613,59 @@
   border: 1px solid rgba(245, 158, 11, 0.4);
 }
 
+.delta-removed {
+  background: rgba(168, 85, 247, 0.16);
+  color: #d8b4fe;
+  border: 1px solid rgba(168, 85, 247, 0.4);
+}
+
+.stat-regressed {
+  color: #f87171;
+}
+
+.stat-improved {
+  color: #60a5fa;
+}
+
+.diff-source-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.source-chip {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  padding: 0.3rem 0.65rem;
+  border-radius: 6px;
+}
+
+.regression-callout {
+  margin-top: 0.85rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.diff-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.85rem;
+}
+
+.diff-row-regressed {
+  background: rgba(239, 68, 68, 0.08);
+}
+
 .conn-pill {
   display: inline-flex;
   align-items: center;
