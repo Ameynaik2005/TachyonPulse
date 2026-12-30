@@ -2,15 +2,52 @@
   "format": "tachyonpulse.diff.v1",
   "baseline_label": "commit-a (baseline)",
   "current_label": "commit-b (target_app regression)",
-  "generated_at": "2026-12-28T14:35:00Z",
+  "generated_at": "2026-12-28T17:20:00Z",
   "summary": {
     "baseline_total": 1200,
     "current_total": 1650,
     "delta_total": 450,
     "pct_change": 37.5,
-    "top_regression": "async_routes.py:json_block:49 (+380)",
-    "top_improvement": "async_routes.py:slow_io:29 (-120)"
+    "top_regression": "async_routes.py:json_block:49 (+16.21%)",
+    "top_improvement": "async_routes.py:slow_io:29 (-13.19%)"
   },
+  "diffs": [
+    {
+      "function": "async_routes.py:json_block:49",
+      "baseline_pct": 25.0,
+      "current_pct": 41.21,
+      "delta_pct": 16.21,
+      "status": "regressed"
+    },
+    {
+      "function": "nested_routes.py:blocking_worker:24",
+      "baseline_pct": 0.0,
+      "current_pct": 11.52,
+      "delta_pct": 11.52,
+      "status": "new"
+    },
+    {
+      "function": "async_routes.py:slow_io:29",
+      "baseline_pct": 21.67,
+      "current_pct": 8.48,
+      "delta_pct": -13.19,
+      "status": "improved"
+    },
+    {
+      "function": "selectors.py:EpollSelector.select:452",
+      "baseline_pct": 50.0,
+      "current_pct": 36.36,
+      "delta_pct": -13.64,
+      "status": "unchanged"
+    },
+    {
+      "function": "async_routes.py:health:21",
+      "baseline_pct": 3.33,
+      "current_pct": 2.42,
+      "delta_pct": -0.91,
+      "status": "unchanged"
+    }
+  ],
   "tree": {
     "name": "root",
     "value": 1650,

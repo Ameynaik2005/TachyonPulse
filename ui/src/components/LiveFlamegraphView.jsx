@@ -1,29 +1,42 @@
-import { useEffect, useMemo, useState } from 'react'
-import wsStreamMock from '../data/mocks/ws_stream_messages.json'
+import { useMemo, useState } from 'react'
+import { DEFAULT_WS_URL, useFlamegraphStream } from '../hooks/useFlamegraphStream'
 import { parseFoldedProfile } from '../utils/foldedParser'
 import { FlamegraphPanel } from './FlamegraphPanel'
 
+const STATUS_META = {
+  connecting: { label: 'Connecting', badgeClass: 'conn-connecting' },
+  connected: { label: 'Connected', badgeClass: 'conn-connected' },
+  reconnecting: { label: 'Reconnecting', badgeClass: 'conn-reconnecting' },
+  disconnected: { label: 'Disconnected', badgeClass: 'conn-disconnected' },
+}
+
 export function LiveFlamegraphView({ hideIdle }) {
-  const messages = wsStreamMock.messages
-  const [frameIndex, setFrameIndex] = useState(0)
-  const [isStreaming, setIsStreaming] = useState(false)
+  const [streamMode, setStreamMode] = useState('mock')
+  const [wsUrl, setWsUrl] = useState(DEFAULT_WS_URL)
 
-  useEffect(() => {
-    if (!isStreaming) {
-      return undefined
-    }
-    const timer = window.setInterval(() => {
-      setFrameIndex((prev) => (prev + 1) % messages.length)
-    }, wsStreamMock.interval_ms)
-    return () => window.clearInterval(timer)
-  }, [isStreaming, messages.length])
-
-  const currentMessage = messages[frameIndex] ?? messages[0]
+  const {
+    connectionStatus,
+    errorMessage,
+    isPaused,
+    displayedMessage,
+    latestMessage,
+    bufferedCount,
+    reconnectAttempt,
+    mockMessages,
+    togglePause,
+    disconnect,
+    reconnect,
+    selectMockFrame,
+  } = useFlamegraphStream({
+    mode: streamMode,
+    wsUrl,
+    intervalMs: 2000,
+  })
 
   const { parsed, parseError } = useMemo(() => {
     try {
       return {
-        parsed: parseFoldedProfile(currentMessage?.folded ?? '', { hideIdle }),
+        parsed: parseFoldedProfile(displayedMessage?.stacks ?? '', { hideIdle }),
         parseError: null,
       }
     } catch (error) {
@@ -32,136 +45,219 @@ export function LiveFlamegraphView({ hideIdle }) {
         parseError: error instanceof Error ? error.message : String(error),
       }
     }
-  }, [currentMessage, hideIdle])
+  }, [displayedMessage?.stacks, hideIdle])
 
-  const handleStep = () => {
-    setIsStreaming(false)
-    setFrameIndex((prev) => (prev + 1) % messages.length)
-  }
-
-  const handleReset = () => {
-    setIsStreaming(false)
-    setFrameIndex(0)
-  }
+  const statusMeta = STATUS_META[connectionStatus] ?? STATUS_META.disconnected
 
   return (
     <div className="view-stack">
       <section className="stats-grid" aria-label="Live stream summary">
         <article className="stat-card">
-          <div className="stat-label">Stream Status (Mock WS)</div>
+          <div className="stat-label">Connection Status</div>
           <div className="stat-value">
-            {isStreaming ? 'Streaming (2s)' : 'Paused (Mock)'}
+            <span className={`conn-pill ${statusMeta.badgeClass}`}>
+              <span className="conn-dot" aria-hidden="true" />
+              {statusMeta.label}
+            </span>
           </div>
           <div className="stat-hint">
-            PID {currentMessage.pid} · {wsStreamMock.protocol}
+            {connectionStatus === 'reconnecting'
+              ? `Retry #${reconnectAttempt} · ${streamMode === 'mock' ? 'Mock 2s stream' : wsUrl}`
+              : streamMode === 'mock'
+                ? 'Mock stream (2.0s cadence)'
+                : wsUrl}
           </div>
         </article>
+
         <article className="stat-card">
-          <div className="stat-label">Stream Window</div>
+          <div className="stat-label">Displayed Frame (seq)</div>
           <div className="stat-value">
-            #{currentMessage.sequence} of {messages.length}
+            #{displayedMessage?.seq ?? '—'}
+            {isPaused ? ' · Paused' : ''}
           </div>
-          <div className="stat-hint">{currentMessage.timestamp}</div>
+          <div className="stat-hint">
+            {isPaused
+              ? `Frozen for inspection · ${bufferedCount} newer frame${bufferedCount === 1 ? '' : 's'} buffered (latest #${latestMessage?.seq ?? '—'})`
+              : `Window ${displayedMessage?.window_s ?? 2.0}s · auto-redraws on frame`}
+          </div>
         </article>
+
         <article className="stat-card">
           <div className="stat-label">Window Samples</div>
-          <div className="stat-value">{parsed.totalSamples.toLocaleString()}</div>
+          <div className="stat-value">
+            {(displayedMessage?.samples ?? parsed.totalSamples).toLocaleString()}
+          </div>
           <div className="stat-hint">
-            {parsed.taskCount} async tasks · {parsed.uniqueStacks} stacks
+            {parsed.totalSamples.toLocaleString()} visible · {parsed.taskCount} async
+            tasks
           </div>
         </article>
+
         <article className="stat-card">
-          <div className="stat-label">Blocker Alerts (&gt; 20 ms)</div>
-          <div className="stat-value">{currentMessage.blockers.length}</div>
+          <div className="stat-label">Unique Call Stacks</div>
+          <div className="stat-value">{parsed.uniqueStacks.toLocaleString()}</div>
           <div className="stat-hint">
-            {currentMessage.blockers.length > 0
-              ? currentMessage.blockers.map((b) => b.route).join(', ')
-              : 'Event loop healthy'}
+            {parsed.topHotspot ? `Top: ${parsed.topHotspot.name}` : 'Waiting for frames'}
           </div>
         </article>
       </section>
 
-      <section className="panel" aria-label="Live stream controls">
+      <section className="panel" aria-label="Live WebSocket controls">
         <div className="panel-header">
-          <h2 className="panel-title">Live WebSocket Controls (Mock Stream)</h2>
-          <span className="panel-tag">Week 3 · Day 1 Scaffold</span>
+          <h2 className="panel-title">Live WebSocket Controls</h2>
+          <span className="panel-tag">
+            {streamMode === 'mock' ? 'Mock WS Stream' : 'Live WS Client'}
+          </span>
         </div>
+
         <div className="panel-body">
           <div className="stream-controls-bar">
             <div className="toolbar-actions">
+              <label className="control-select-wrap">
+                <span className="sr-only">Stream source</span>
+                <select
+                  className="nav-select"
+                  value={streamMode}
+                  onChange={(event) => setStreamMode(event.target.value)}
+                >
+                  <option value="mock">Mock Stream (2s cadence)</option>
+                  <option value="live">Live WS ({DEFAULT_WS_URL})</option>
+                </select>
+              </label>
+
+              {streamMode === 'live' ? (
+                <input
+                  type="text"
+                  className="search-input ws-url-input"
+                  value={wsUrl}
+                  onChange={(event) => setWsUrl(event.target.value)}
+                  aria-label="WebSocket URL"
+                />
+              ) : null}
+
               <button
                 type="button"
                 className="nav-button nav-button-primary"
-                onClick={() => setIsStreaming((prev) => !prev)}
+                onClick={togglePause}
               >
-                {isStreaming ? 'Pause Mock Stream' : 'Play Mock Stream (2s)'}
+                {isPaused
+                  ? `Resume${bufferedCount > 0 ? ` (${bufferedCount} buffered)` : ''}`
+                  : 'Pause Frame'}
               </button>
-              <button type="button" className="nav-button" onClick={handleStep}>
-                Next Message
-              </button>
-              <button type="button" className="nav-button" onClick={handleReset}>
-                Reset (#1)
-              </button>
-            </div>
-            <div className="window-pills" role="group" aria-label="Recorded stream windows">
-              {messages.map((msg, idx) => (
-                <button
-                  key={msg.sequence}
-                  type="button"
-                  className={`window-pill ${idx === frameIndex ? 'window-pill-active' : ''}`}
-                  onClick={() => {
-                    setIsStreaming(false)
-                    setFrameIndex(idx)
-                  }}
-                >
-                  Window #{msg.sequence}
-                  {msg.blockers.length > 0 ? ` (${msg.blockers.length}!)` : ''}
+
+              {connectionStatus === 'disconnected' ? (
+                <button type="button" className="nav-button" onClick={reconnect}>
+                  Reconnect
                 </button>
-              ))}
+              ) : (
+                <button type="button" className="nav-button" onClick={disconnect}>
+                  Disconnect
+                </button>
+              )}
+
+              {connectionStatus !== 'disconnected' ? (
+                <button type="button" className="nav-button" onClick={reconnect}>
+                  Simulate Reconnect
+                </button>
+              ) : null}
             </div>
+
+            {streamMode === 'mock' ? (
+              <div
+                className="window-pills"
+                role="group"
+                aria-label="Jump to recorded stream sequence"
+              >
+                {mockMessages.map((msg, idx) => (
+                  <button
+                    key={msg.seq}
+                    type="button"
+                    className={`window-pill ${displayedMessage?.seq === msg.seq ? 'window-pill-active' : ''}`}
+                    onClick={() => selectMockFrame(idx)}
+                  >
+                    seq #{msg.seq}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
+
+          {isPaused ? (
+            <div className="pause-banner" role="status">
+              Display frozen at <strong>seq #{displayedMessage?.seq ?? '—'}</strong>{' '}
+              while connection remains <strong>{connectionStatus}</strong>. Click{' '}
+              <strong>Resume</strong> to jump to the latest incoming frame.
+            </div>
+          ) : null}
+
+          {errorMessage ? (
+            <div className="parse-error" role="alert">
+              <strong>Stream notice:</strong> {errorMessage}
+            </div>
+          ) : null}
         </div>
       </section>
 
       <FlamegraphPanel
         parsed={parsed}
         parseError={parseError}
-        title={`Live Flamegraph — Window #${currentMessage.sequence}`}
-        tag={isStreaming ? 'WS Streaming' : 'Mock Snapshot'}
+        title={`Live Flamegraph — seq #${displayedMessage?.seq ?? '—'}${isPaused ? ' (Paused)' : ''}`}
+        tag={
+          isPaused
+            ? 'Frozen Frame'
+            : connectionStatus === 'connected'
+              ? 'Live 2s Updates'
+              : statusMeta.label
+        }
       />
 
       <aside className="panel" aria-labelledby="ws-payload-title">
         <div className="panel-header">
           <h2 id="ws-payload-title" className="panel-title">
-            Recorded WebSocket Payload &amp; Blocker Alerts
+            Locked WebSocket Message Contract (Faiq &lt;-&gt; Shriyash)
           </h2>
-          <span className="panel-tag">ws_stream_messages.json</span>
+          <span className="panel-tag">seq · window_s · samples · stacks</span>
         </div>
         <div className="panel-body">
           <div className="contract-grid">
-            <div>
-              {currentMessage.blockers.length === 0 ? (
-                <p className="healthy-badge">
-                  No event-loop blockers (&gt; 20 ms) reported in Window #
-                  {currentMessage.sequence}.
-                </p>
-              ) : (
-                <ul className="alert-list">
-                  {currentMessage.blockers.map((blocker) => (
-                    <li
-                      className="alert-item"
-                      key={`${blocker.route}-${blocker.frame}`}
-                    >
-                      <strong>{blocker.route}</strong> held event loop for{' '}
-                      <code>{blocker.duration_ms} ms</code> at{' '}
-                      <code>{blocker.frame}</code>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <ul className="contract-list">
+              <li>
+                <strong>Endpoint:</strong> <code>{wsUrl}</code> (~2.0s cadence)
+              </li>
+              <li>
+                <strong>
+                  <code>seq</code>:
+                </strong>{' '}
+                Integer sequence number (current:{' '}
+                <code>{displayedMessage?.seq ?? '—'}</code>)
+              </li>
+              <li>
+                <strong>
+                  <code>window_s</code>:
+                </strong>{' '}
+                Sampling window duration in seconds (
+                <code>{displayedMessage?.window_s ?? '—'}</code>)
+              </li>
+              <li>
+                <strong>
+                  <code>samples</code>:
+                </strong>{' '}
+                Total recorded stack count (
+                <code>{displayedMessage?.samples ?? '—'}</code>)
+              </li>
+              <li>
+                <strong>
+                  <code>stacks</code>:
+                </strong>{' '}
+                Multiline frozen v1.0 folded-stack payload
+              </li>
+            </ul>
             <pre className="contract-sample">
-              <code>{JSON.stringify(currentMessage, null, 2)}</code>
+              <code>
+                {displayedMessage
+                  ? JSON.stringify(displayedMessage, null, 2)
+                  : 'Waiting for first stream message...'}
+              </code>
             </pre>
           </div>
         </div>

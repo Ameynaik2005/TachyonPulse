@@ -10,6 +10,14 @@ const DIFF_LEGEND = [
   { label: 'Unchanged', color: '#dcdcdc' },
 ]
 
+const STATUS_BADGE_MAP = {
+  regressed: 'delta-pos',
+  new: 'delta-new',
+  improved: 'delta-neg',
+  removed: 'delta-neg',
+  unchanged: 'delta-zero',
+}
+
 function diffTooltipFormatter(node) {
   const data = node?.data ?? {}
   const base = data.baseline_value ?? 0
@@ -17,22 +25,6 @@ function diffTooltipFormatter(node) {
   const delta = data.delta ?? 0
   const sign = delta > 0 ? '+' : ''
   return `${data.name ?? ''} | baseline: ${base} -> current: ${curr} (delta: ${sign}${delta})`
-}
-
-function collectDeltaNodes(node, bucket = []) {
-  if (!node) {
-    return bucket
-  }
-  const hasChildren = Array.isArray(node.children) && node.children.length > 0
-  if (!hasChildren && node.name !== 'root') {
-    bucket.push(node)
-  }
-  if (hasChildren) {
-    for (const child of node.children) {
-      collectDeltaNodes(child, bucket)
-    }
-  }
-  return bucket
 }
 
 export function DiffFlamegraphView() {
@@ -46,12 +38,7 @@ export function DiffFlamegraphView() {
     [],
   )
 
-  const leafChanges = useMemo(() => {
-    const items = collectDeltaNodes(sampleDiff.tree, [])
-    return items.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
-  }, [])
-
-  const { summary } = sampleDiff
+  const { summary, diffs } = sampleDiff
   const deltaPrefix = summary.delta_total > 0 ? '+' : ''
 
   return (
@@ -103,46 +90,50 @@ export function DiffFlamegraphView() {
       <aside className="panel" aria-labelledby="diff-breakdown-title">
         <div className="panel-header">
           <h2 id="diff-breakdown-title" className="panel-title">
-            Leaf Frame Delta Breakdown &amp; Diff Contract
+            Locked Diff JSON Contract (Amey &lt;-&gt; Shriyash)
           </h2>
-          <span className="panel-tag">sample_diff.json</span>
+          <span className="panel-tag">
+            function · baseline_pct · current_pct · delta_pct · status
+          </span>
         </div>
         <div className="panel-body">
-          <div className="contract-grid">
-            <ul className="diff-list">
-              {leafChanges.map((item) => {
-                const sign = item.delta > 0 ? '+' : ''
-                const badgeClass =
-                  item.delta > 0
-                    ? 'delta-pos'
-                    : item.delta < 0
-                      ? 'delta-neg'
-                      : 'delta-zero'
-                return (
-                  <li className="diff-item" key={item.name}>
-                    <code>{item.name}</code>
-                    <span className={`delta-badge ${badgeClass}`}>
-                      {item.baseline_value} → {item.current_value} ({sign}
-                      {item.delta})
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-            <pre className="contract-sample">
-              <code>
-                {JSON.stringify(
-                  {
-                    format: sampleDiff.format,
-                    baseline_label: sampleDiff.baseline_label,
-                    current_label: sampleDiff.current_label,
-                    summary: sampleDiff.summary,
-                  },
-                  null,
-                  2,
-                )}
-              </code>
-            </pre>
+          <div className="diff-table-wrap">
+            <table className="diff-table">
+              <thead>
+                <tr>
+                  <th>function</th>
+                  <th>baseline_pct</th>
+                  <th>current_pct</th>
+                  <th>delta_pct</th>
+                  <th>status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {diffs.map((entry) => {
+                  const sign = entry.delta_pct > 0 ? '+' : ''
+                  const badgeClass =
+                    STATUS_BADGE_MAP[entry.status] ?? 'delta-zero'
+                  return (
+                    <tr key={entry.function}>
+                      <td>
+                        <code>{entry.function}</code>
+                      </td>
+                      <td>{entry.baseline_pct.toFixed(2)}%</td>
+                      <td>{entry.current_pct.toFixed(2)}%</td>
+                      <td>
+                        {sign}
+                        {entry.delta_pct.toFixed(2)}%
+                      </td>
+                      <td>
+                        <span className={`delta-badge ${badgeClass}`}>
+                          {entry.status}
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       </aside>
