@@ -1,0 +1,36 @@
+{
+  "endpoint": "ws://127.0.0.1:8001/ws",
+  "interval_ms": 2000,
+  "messages": [
+    {
+      "seq": 1,
+      "window_s": 2.0,
+      "samples": 1850,
+      "stacks": "tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 1620\ntid:909281;<task>:Task-4 (health):0;routing.py:app:73;async_routes.py:health:21 45\ntid:909281;<task>:Task-5 (slow_io):0;routing.py:app:73;async_routes.py:slow_io:29;tasks.py:sleep:649 185"
+    },
+    {
+      "seq": 2,
+      "window_s": 2.0,
+      "samples": 1920,
+      "stacks": "tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 1180\ntid:909281;<task>:Task-11 (block):0;routing.py:app:73;async_routes.py:block:39;<native> 580\ntid:909281;<task>:Task-12 (slow_io):0;routing.py:app:73;async_routes.py:slow_io:29;tasks.py:sleep:649 130\ntid:909281;<task>:Task-13 (health):0;routing.py:app:73;async_routes.py:health:21 30"
+    },
+    {
+      "seq": 3,
+      "window_s": 2.0,
+      "samples": 1990,
+      "stacks": "tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 640\ntid:909281;<task>:Task-18 (json_block):0;routing.py:app:73;async_routes.py:json_block:49;__init__.py:loads:346;decoder.py:JSONDecoder.raw_decode:355 790\ntid:909281;<task>:Task-19 (nested_block):0;routing.py:app:73;nested_routes.py:nested_block:33;nested_routes.py:blocking_service:28;nested_routes.py:blocking_worker:24;<native> 440\ntid:909281;<task>:Task-20 (nested_io):0;routing.py:app:73;nested_routes.py:nested_io:19;nested_routes.py:non_blocking_service:14;nested_routes.py:non_blocking_worker:10;tasks.py:sleep:649 120"
+    },
+    {
+      "seq": 4,
+      "window_s": 2.0,
+      "samples": 1960,
+      "stacks": "tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 920\ntid:909281;<task>:Task-24 (json_block):0;routing.py:app:73;async_routes.py:json_block:49;__init__.py:loads:346;decoder.py:JSONDecoder.raw_decode:355 620\ntid:909281;<task>:Task-25 (nested_io):0;routing.py:app:73;nested_routes.py:nested_io:19;nested_routes.py:non_blocking_service:14;nested_routes.py:non_blocking_worker:10;tasks.py:sleep:649 270\ntid:909281;<task>:Task-26 (block):0;routing.py:app:73;async_routes.py:block:39;<native> 150"
+    },
+    {
+      "seq": 5,
+      "window_s": 2.0,
+      "samples": 1880,
+      "stacks": "tid:909281;main.py:<module>:18;main.py:run:666;server.py:Server.run:87;base_events.py:BaseEventLoop._run_once:2032;selectors.py:EpollSelector.select:452 1520\ntid:909281;<task>:Task-31 (nested_io):0;routing.py:app:73;nested_routes.py:nested_io:19;nested_routes.py:non_blocking_service:14;nested_routes.py:non_blocking_worker:10;tasks.py:sleep:649 310\ntid:909281;<task>:Task-32 (health):0;routing.py:app:73;async_routes.py:health:21 50"
+    }
+  ]
+}

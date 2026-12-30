@@ -108,3 +108,5 @@ Both `sampler/converter.py` (`folded_to_flamegraph_tree`) and `ui/src/utils/fold
 - [x] **Confirmed async task boundary representation:** `<task>:<task_name>:0` (with parser support for `task:<task_name>`).
 - [x] **Confirmed converter rules:** `sampler/converter.py` converts Week 1 `py-spy` raw and Tachyon collapsed samples into canonical frozen `.folded` (and optional `d3-flame-graph` JSON).
 - [x] **Confirmed idle-frame policy:** Raw `.folded` preserves all frames (including `EpollSelector.select`); optional idle filtering is handled non-destructively at view/analysis time.
+
+> **Week 3 Live Stream & Diff Contracts:** For the locked WebSocket stream payload (`seq`, `window_s`, `samples`, `stacks`) and Diff JSON fields (`function`, `baseline_pct`, `current_pct`, `delta_pct`, `status`), see [week3-json-contracts.md](week3-json-contracts.md).

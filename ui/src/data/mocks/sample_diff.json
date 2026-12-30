@@ -1,0 +1,50 @@
+{
+  "format": "tachyonpulse.diff.v1",
+  "baseline_label": "commit-a (baseline, 1200 samples)",
+  "current_label": "commit-b (candidate, 1650 samples)",
+  "generated_at": "2026-12-30T18:10:00Z",
+  "diffs": [
+    {
+      "function": "async_routes.py:json_block:49",
+      "baseline_pct": 25.0,
+      "current_pct": 41.21,
+      "delta_pct": 16.21,
+      "status": "regressed"
+    },
+    {
+      "function": "nested_routes.py:blocking_worker:24",
+      "baseline_pct": 0.0,
+      "current_pct": 11.52,
+      "delta_pct": 11.52,
+      "status": "new"
+    },
+    {
+      "function": "async_routes.py:slow_io:29",
+      "baseline_pct": 21.67,
+      "current_pct": 8.48,
+      "delta_pct": -13.19,
+      "status": "improved"
+    },
+    {
+      "function": "async_routes.py:block:39",
+      "baseline_pct": 6.67,
+      "current_pct": 0.0,
+      "delta_pct": -6.67,
+      "status": "removed"
+    },
+    {
+      "function": "selectors.py:EpollSelector.select:452",
+      "baseline_pct": 43.33,
+      "current_pct": 36.36,
+      "delta_pct": -6.97,
+      "status": "unchanged"
+    },
+    {
+      "function": "async_routes.py:health:21",
+      "baseline_pct": 3.33,
+      "current_pct": 2.42,
+      "delta_pct": -0.91,
+      "status": "unchanged"
+    }
+  ]
+}
