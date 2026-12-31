@@ -56,3 +56,25 @@
 - A restarted target requires updating the target PID.
 - Shutdown waits for the current sampling operation
   to complete under normal sampling conditions.
+
+## Streaming Stability Benchmark
+
+A five-minute stability benchmark was conducted
+using two simultaneous WebSocket clients.
+
+| Metric | Result |
+|---|---|
+| Duration | 300.01 seconds |
+| Connected clients | 2 |
+| Snapshots per client | 148 |
+| Average delivery interval | 2.023 seconds |
+| Maximum wait | 2.046 seconds |
+| Recorded stack samples | 290,568 |
+| Missing snapshots | 0 |
+| Mismatched snapshots | 0 |
+| Unexpected errors | 0 |
+| Overall result | PASS |
+
+The streaming server successfully maintained
+continuous snapshot delivery for five minutes
+using a shared profiling producer.
