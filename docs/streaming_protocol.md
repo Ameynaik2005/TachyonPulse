@@ -78,3 +78,34 @@ using two simultaneous WebSocket clients.
 The streaming server successfully maintained
 continuous snapshot delivery for five minutes
 using a shared profiling producer.
+
+## Streaming Overhead Benchmark
+
+Configuration:
+- 20 concurrent Locust users
+- Spawn rate: 5 users per second
+- 60 seconds per round
+- 3 baseline and 3 streaming rounds
+- 2 simultaneous WebSocket clients in streaming mode
+- 1000 Hz sampling frequency
+- 2-second sampling windows
+
+| Metric | Baseline | Streaming |
+|---|---:|---:|
+| Throughput (req/s) | 2.8391 | 2.8355 |
+| p50 latency (ms) | 5633.33 | 5400.00 |
+| p99 latency (ms) | 11304.00 | 12821.67 |
+| Completed requests | 508 | 504 |
+| Failed requests | 0 | 0 |
+
+Measured throughput degradation: 0.126%
+Permitted throughput degradation: Below 2%
+Overall verdict: PASS
+
+The streaming backend met the throughput overhead
+requirement under the tested workload. Median latency
+decreased by 4.14%, while mean per-round p99 latency
+increased by 13.43%.
+
+An incomplete baseline measurement caused by an
+accidental CSV overwrite was discarded and repeated.
