@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import './App.css'
 import { ContractPanel } from './components/ContractPanel'
+import { DiffFlamegraphView } from './components/DiffFlamegraphView'
 import { FlamegraphPanel } from './components/FlamegraphPanel'
 import { Header } from './components/Header'
+import { LiveFlamegraphView } from './components/LiveFlamegraphView'
 import { StatsStrip } from './components/StatsStrip'
 import asyncTargetFolded from './data/async_target.folded?raw'
 import toyTargetFolded from './data/toy_target.folded?raw'
@@ -22,6 +24,7 @@ const STATIC_PROFILES = [
 ]
 
 function App() {
+  const [activeView, setActiveView] = useState('static')
   const [selectedProfileId, setSelectedProfileId] = useState('async-target')
   const [customProfile, setCustomProfile] = useState(null)
   const [hideIdle, setHideIdle] = useState(false)
@@ -57,11 +60,14 @@ function App() {
       rawText,
     })
     setSelectedProfileId('custom')
+    setActiveView('static')
   }
 
   return (
     <div className="dashboard-shell">
       <Header
+        activeView={activeView}
+        onSelectView={setActiveView}
         profiles={STATIC_PROFILES}
         selectedProfileId={selectedProfileId}
         onSelectProfile={setSelectedProfileId}
@@ -71,11 +77,19 @@ function App() {
         customFileName={customProfile?.label.replace(/^Uploaded:\s*/, '') ?? null}
       />
       <main className="main-content">
-        <StatsStrip parsed={parsed} sourceLabel={activeProfile.label} />
-        <div className="workspace-grid">
-          <FlamegraphPanel parsed={parsed} parseError={parseError} />
-          <ContractPanel rawText={activeProfile.rawText} />
-        </div>
+        {activeView === 'static' ? (
+          <>
+            <StatsStrip parsed={parsed} sourceLabel={activeProfile.label} />
+            <div className="workspace-grid">
+              <FlamegraphPanel parsed={parsed} parseError={parseError} />
+              <ContractPanel rawText={activeProfile.rawText} />
+            </div>
+          </>
+        ) : activeView === 'live' ? (
+          <LiveFlamegraphView hideIdle={hideIdle} />
+        ) : (
+          <DiffFlamegraphView />
+        )}
       </main>
     </div>
   )

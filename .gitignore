@@ -229,6 +229,7 @@ profile.html
 profile-linux.html
 *.folded
 !ui/src/data/*.folded
+!ui/src/data/mocks/*.folded
 fastapi-profile.html
 
 # Node / Vite UI

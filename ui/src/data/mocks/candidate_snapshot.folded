@@ -1,0 +1,6 @@
+# Mock candidate folded-stack snapshot paired with sample_diff.json (total: 1650 samples)
+tid:909281;routing.py:app:73;async_routes.py:json_block:49;__init__.py:loads:346;decoder.py:JSONDecoder.raw_decode:355 680
+tid:909281;main.py:run:666;selectors.py:EpollSelector.select:452 600
+tid:909281;routing.py:app:73;nested_routes.py:nested_block:33;nested_routes.py:blocking_service:28;nested_routes.py:blocking_worker:24 190
+tid:909281;routing.py:app:73;async_routes.py:slow_io:29;tasks.py:sleep:649 140
+tid:909281;routing.py:app:73;async_routes.py:health:21 40
