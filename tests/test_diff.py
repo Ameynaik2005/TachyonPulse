@@ -135,3 +135,42 @@ def test_load_snapshot_rejects_non_positive_sample_count(tmp_path: Path):
 
     with pytest.raises(ValueError, match="must be positive"):
         load_snapshot(snapshot)
+
+
+def test_compare_identical_snapshots_reports_unchanged(tmp_path: Path):
+    baseline = tmp_path / "baseline.folded"
+
+    baseline.write_text(
+        "tid:1;app.py:main:1;app.py:work:2 60\n"
+        "tid:1;app.py:main:1;app.py:other:3 40\n",
+        encoding="utf-8",
+    )
+
+    results = compare_snapshots(baseline, baseline)
+
+    assert results
+    assert all(item["status"] == "unchanged" for item in results)
+    assert all(item["delta_pct"] == 0.0 for item in results)
+
+
+def test_compare_snapshots_ranks_regressed_function_first(tmp_path: Path):
+    baseline = tmp_path / "baseline.folded"
+    current = tmp_path / "current.folded"
+
+    baseline.write_text(
+        "tid:1;app.py:slow_task:10 10\n"
+        "tid:1;app.py:fast_task:20 90\n",
+        encoding="utf-8",
+    )
+
+    current.write_text(
+        "tid:1;app.py:slow_task:10 50\n"
+        "tid:1;app.py:fast_task:20 50\n",
+        encoding="utf-8",
+    )
+
+    results = compare_snapshots(baseline, current)
+
+    assert results[0]["function"] == "app.py:slow_task:10"
+    assert results[0]["status"] == "regressed"
+    assert results[0]["delta_pct"] == 40.0
