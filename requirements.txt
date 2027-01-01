@@ -1,6 +1,6 @@
 # Testing dependencies
 pytest==9.2.0
-httpx
+httpx2
 locust
 
 # Target application dependencies
@@ -15,3 +15,7 @@ iniconfig==2.3.1
 packaging==26.4
 pluggy==1.7.0
 Pygments==2.21.0
+
+# Streaming dependencies
+websockets
+pydantic>=2,<3
