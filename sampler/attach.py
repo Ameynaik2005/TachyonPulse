@@ -1,4 +1,6 @@
 
+
+
 """Process attachment interface for TachyonPulse."""
 
 import subprocess
@@ -10,6 +12,9 @@ from sampler.combined_profiler import CombinedSampleProfiler
 from sampler.dump import dump_samples
 
 
+PROFILING_MODES = ("wall", "cpu", "gil", "exception")
+
+
 def attach_to_process(
     pid: int,
     output: Path,
@@ -17,6 +22,7 @@ def attach_to_process(
     async_aware: bool = False,
     async_mode: str = "running",
     duration: int = 10,
+    mode: str = "wall",
 ) -> None:
     """Attach Tachyon and generate profiling output."""
 
@@ -28,6 +34,14 @@ def attach_to_process(
 
     if async_mode not in ("running", "all"):
         raise ValueError("Async mode must be 'running' or 'all'.")
+
+    if mode not in PROFILING_MODES:
+        raise ValueError("Invalid profiling mode.")
+
+    if async_aware and mode != "wall":
+        raise ValueError(
+            "Non-wall modes cannot be combined with async-aware profiling."
+        )
 
     if duration <= 0:
         raise ValueError("Duration must be greater than zero.")
@@ -65,6 +79,9 @@ def attach_to_process(
     else:
         command.append("--flamegraph")
 
+    if mode != "wall":
+        command.extend(["--mode", mode])
+
     if async_aware:
         command.extend([
             "--async-aware",
@@ -91,6 +108,7 @@ def dump_to_file(
     duration: float = 5.0,
     rate_hz: int = 1000,
     all_threads: bool = True,
+    mode: str = "wall",
 ) -> Path:
     """Capture collapsed stack samples into a .folded file."""
 
@@ -100,5 +118,5 @@ def dump_to_file(
         duration=duration,
         rate_hz=rate_hz,
         all_threads=all_threads,
+        mode=mode,
     )
-

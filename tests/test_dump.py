@@ -74,3 +74,46 @@ def test_dump_samples_translates_attach_errors(tmp_path: Path, monkeypatch: pyte
     monkeypatch.setattr("sampler.dump.sample", raise_runtime)
     with pytest.raises(RuntimeError):
         dump_samples(os.getpid(), out_file, duration=0.1)
+
+
+def test_dump_samples_passes_cpu_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    out_file = tmp_path / "cpu.folded"
+    captured = {}
+
+    class FakeCollector:
+        def __init__(self, interval):
+            self.sample_interval_usec = interval
+
+        def export(self, output):
+            captured["output"] = output
+
+    def fake_sample(pid, collector, **kwargs):
+        captured["pid"] = pid
+        captured["kwargs"] = kwargs
+
+    monkeypatch.setattr("sampler.dump.CollapsedStackCollector", FakeCollector)
+    monkeypatch.setattr("sampler.dump.sample", fake_sample)
+    monkeypatch.setattr("sampler.dump.validate_pid", lambda pid: None)
+
+    result = dump_samples(
+        1234,
+        out_file,
+        duration=10,
+        mode="cpu",
+    )
+
+    assert result == out_file
+    assert captured["pid"] == 1234
+    assert captured["kwargs"]["mode"] == 1
+    assert captured["kwargs"]["duration_sec"] == 10
+
+
+def test_dump_samples_rejects_invalid_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("sampler.dump.validate_pid", lambda pid: None)
+
+    with pytest.raises(ValueError, match="Mode must be"):
+        dump_samples(
+            1234,
+            tmp_path / "invalid.folded",
+            mode="invalid",
+        )

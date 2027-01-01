@@ -1,3 +1,4 @@
+
 """Command-line interface for TachyonPulse."""
 
 import argparse
@@ -72,6 +73,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     parser.add_argument(
+        "--mode",
+        choices=["wall", "cpu", "gil", "exception"],
+        default="wall",
+        help="Profiling mode (default: wall).",
+    )
+
+    parser.add_argument(
         "--async-aware",
         action="store_true",
         help="Enable async-aware profiling.",
@@ -111,6 +119,12 @@ def main() -> int:
 
     if args.async_mode != "running" and not args.async_aware:
         parser.error("--async-mode requires --async-aware.")
+
+    if args.async_aware and args.mode != "wall":
+        parser.error(
+            "Profiling modes other than wall cannot be combined "
+            "with --async-aware."
+        )
 
     if args.duration <= 0:
         parser.error("--duration must be greater than zero.")
@@ -157,12 +171,14 @@ def main() -> int:
                 async_aware=args.async_aware,
                 async_mode=args.async_mode,
                 duration=args.duration,
+                mode=args.mode,
             )
         else:
             dump_to_file(
                 args.pid,
                 output,
                 duration=args.duration,
+                mode=args.mode,
             )
 
     except PermissionError:

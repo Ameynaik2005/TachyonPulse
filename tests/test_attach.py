@@ -89,3 +89,33 @@ def test_invalid_output_format(tmp_path):
         assert False, "Expected ValueError"
     except ValueError:
         pass
+@patch("sampler.attach.subprocess.run")
+def test_cpu_profiling_mode(mock_run, tmp_path):
+    output = tmp_path / "cpu-profile.html"
+
+    attach_to_process(
+        1234,
+        output,
+        mode="cpu",
+    )
+
+    command = mock_run.call_args[0][0]
+
+    assert "--mode" in command
+    assert command[command.index("--mode") + 1] == "cpu"
+    assert command[-1] == "1234"
+
+
+def test_async_aware_rejects_cpu_mode(tmp_path):
+    import pytest
+
+    output = tmp_path / "profile.folded"
+
+    with pytest.raises(ValueError, match="Non-wall modes"):
+        attach_to_process(
+            1234,
+            output,
+            output_format="folded",
+            async_aware=True,
+            mode="cpu",
+        )
