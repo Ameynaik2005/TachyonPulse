@@ -13,7 +13,8 @@ Cross-platform setup and verification guide for **TachyonPulse** on **Windows**,
 5. [Profiling & FlameGraphs](#profiling--flamegraphs)
 6. [Raw-to-Folded Sample Converter](#raw-to-folded-sample-converter)
 7. [Chaos Endpoints & Overhead Audit](#chaos-endpoints--overhead-audit)
-8. [OS Permissions Reference](#os-permissions-reference)
+8. [Live WebSocket Profiling (Week 3)](#live-websocket-profiling-week-3)
+9. [OS Permissions Reference](#os-permissions-reference)
 
 ---
 
@@ -62,7 +63,15 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-This installs `pytest`, `httpx`, and `locust` (testing and chaos load generation), `fastapi` and `uvicorn` (target app), and `py-spy` (reference sampler for format verification).
+This installs:
+
+- `pytest` and `httpx2` for automated testing.
+- `locust` for load generation and performance benchmarking.
+- `fastapi` and `uvicorn` for the target application
+  and streaming server.
+- `py-spy` for reference sampling.
+- `websockets` for WebSocket client communication.
+- `pydantic` for profiling snapshot validation.
 
 ---
 
@@ -267,6 +276,187 @@ python benchmarks/benchmark.py
 `benchmarks/benchmark.py` restarts `target_app.main` fresh for each run, alternates baseline and profiled runs (default 3 rounds each, 20 users, 5/s spawn rate, 60 s duration), drives load via `benchmarks/locustfile.py`, attaches `sampler.cli --format folded --async-aware`, saves Locust CSVs in `results/`, and writes `results/summary.csv` and `results/results.md` with the **PASS / FAIL** verdict. Settings (`APP_CMD`, `PROFILER_CMD`, `USERS`, `SPAWN_RATE`, `DURATION`, `ROUNDS`) are configured at the top of [benchmarks/benchmark.py](../benchmarks/benchmark.py). See [benchmark.md](benchmark.md) and [benchmarks/compare.py](../benchmarks/compare.py) for manual baseline/profiled comparison runs.
 
 ---
+
+
+## Live WebSocket Profiling (Week 3)
+
+The streaming backend continuously captures profiling
+snapshots from a running Python process and broadcasts
+them to connected WebSocket clients.
+
+- Target application: `http://127.0.0.1:8000`
+- Streaming server: `http://127.0.0.1:8001`
+- WebSocket endpoint: `ws://127.0.0.1:8001/ws`
+- Sampling frequency: 1000 Hz
+- Sampling window: 2 seconds
+
+### Step 1 — Install dependencies
+
+Run from the repository root with your virtual
+environment activated:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### Step 2 — Run automated tests
+
+Run the complete regression suite:
+
+```bash
+python -m pytest -v
+```
+
+Alternatively, run only the streaming tests:
+
+```bash
+python -m pytest tests/test_streaming.py tests/test_streaming_hub.py tests/test_streaming_protocol.py tests/test_streaming_recovery.py tests/test_streaming_sampling.py -v
+```
+
+At Week 3 streaming integration, the complete suite
+contained 65 tests, including 26 streaming tests.
+All passed on Windows with Python 3.15.0.
+
+### Step 3 — Start the target application (Terminal 1)
+
+```bash
+python -m target_app.main
+```
+
+The application prints its process ID:
+
+```text
+Target App PID: 12345
+```
+
+Replace `12345` in the following commands with the
+actual PID printed by your target application.
+
+Keep the application running.
+
+### Step 4 — Start the streaming server (Terminal 2)
+
+Activate your virtual environment in this terminal.
+
+Windows PowerShell:
+
+```powershell
+$env:TACHYON_TARGET_PID = "12345"
+python -m uvicorn streaming.server:app --host 127.0.0.1 --port 8001 --workers 1
+```
+
+Windows CMD:
+
+```cmd
+set TACHYON_TARGET_PID=12345
+python -m uvicorn streaming.server:app --host 127.0.0.1 --port 8001 --workers 1
+```
+
+Git Bash / Linux / macOS / WSL2:
+
+```bash
+export TACHYON_TARGET_PID=12345
+python -m uvicorn streaming.server:app --host 127.0.0.1 --port 8001 --workers 1
+```
+
+If process attachment fails due to permissions, refer
+to the OS Permissions Reference.
+
+Use one Uvicorn worker to maintain a single shared
+sampling producer.
+
+Verify the streaming server by opening:
+
+```text
+http://127.0.0.1:8001/health
+```
+
+Expected response:
+
+```json
+{"status": "ok"}
+```
+
+This verifies HTTP availability, not successful
+attachment to the target process.
+
+### Step 5 — Generate continuous traffic (Terminal 3)
+
+```bash
+python benchmarks/detection_load.py --endpoint nested-block --duration 360 --workers 4
+```
+
+The endpoint is specified without a leading slash
+for compatibility with Windows Git Bash.
+
+Keep the load generator running while inspecting
+the live flamegraph.
+
+### Step 6 — Start the frontend (Terminal 4)
+
+```bash
+cd ui
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite.
+
+1. Navigate to Live Flamegraph.
+2. Change Mock Stream to Live WS.
+3. Use `ws://127.0.0.1:8001/ws`.
+4. Confirm the connection status becomes Connected.
+5. Verify that sequence numbers increase and the
+   flamegraph updates approximately every 2 seconds.
+
+Test Pause Frame, Resume, Disconnect and Reconnect.
+
+### Step 7 — Run the streaming stability benchmark
+
+With the target application, streaming server and
+load generator running, open another terminal from
+the repository root.
+
+Quick smoke test:
+
+```bash
+python -m benchmarks.streaming_stability --duration 15 --clients 2 --output results/streaming_smoke.json
+```
+
+Five-minute stability test:
+
+```bash
+python -m benchmarks.streaming_stability --duration 300 --clients 2 --output results/streaming_stability.json
+```
+
+Expected behaviour:
+
+- Both clients receive profiling snapshots.
+- Sequence numbers increase monotonically.
+- Average snapshot interval is approximately 2 seconds.
+- No missed or mismatched snapshots under the
+  tested conditions.
+- The final report contains `"passed": true`.
+
+### Troubleshooting
+
+- Ensure all Python terminals use the same virtual
+  environment and Python 3.15.
+- Verify that the target PID is correct.
+- Restart the streaming server with the new PID if
+  the target application is restarted.
+- Check process attachment permissions if sampling
+  fails.
+- Ensure ports 8000 and 8001 are available.
+- Sampling starts when a WebSocket client connects.
+- Terminal sampling failures close WebSocket
+  connections with code 1011 and require a server
+  restart.
+
+For the snapshot contract, recovery mechanisms and
+recorded benchmark results, see
+[streaming_protocol.md](streaming_protocol.md).
+
 
 ## OS Permissions Reference
 
