@@ -42,7 +42,7 @@ def checkout():
 
 
 def checkout_total():
-    rounds = 20_000
+    rounds = 60_000
     total = 0
     for i in range(rounds):
         total = (total + i * i) % 1_000_003
